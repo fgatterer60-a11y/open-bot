@@ -1,5 +1,6 @@
 // Prüft einen MCP-Server, bevor er in Crew angenommen wird: starten bzw. verbinden,
 // „initialize“ aushandeln, Tools auflisten. Kein Claude-Lauf, kostet kein Kontingent.
+import { mcpCommand, killTree } from './platform.js';
 import { spawn } from 'node:child_process';
 
 const PROTOCOL = '2025-06-18';
@@ -29,8 +30,7 @@ export function checkStdio(app, timeoutMs = 60000) {
       finished = true;
       clearTimeout(timer);
       try {
-        child?.kill('SIGTERM');
-        setTimeout(() => child?.kill('SIGKILL'), 2000).unref();
+        killTree(child);
       } catch {}
       resolve(r);
     };
@@ -38,7 +38,8 @@ export function checkStdio(app, timeoutMs = 60000) {
     const env = { ...process.env, ...(app.env || {}) };
     delete env.ANTHROPIC_API_KEY;
     try {
-      child = spawn(app.command, app.args || [], { env, stdio: ['pipe', 'pipe', 'pipe'] });
+      const mc = mcpCommand(app.command, app.args || []);
+      child = spawn(mc.command, mc.args, { env, stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (e) {
       return finish(fail(`Startet nicht: ${scrub(e.message, app)}`));
     }

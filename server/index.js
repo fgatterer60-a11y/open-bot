@@ -9,6 +9,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { pipeline } from 'node:stream/promises';
 import { execFile } from 'node:child_process';
+import { TAILSCALE_PATHS } from './platform.js';
 import { WebSocketServer } from 'ws';
 import { createPush } from './push.js';
 import { createAuth } from './auth.js';
@@ -60,7 +61,7 @@ const handleTool = createTools({ store, engine, routines, push, broadcast });
 
 function detectPublicUrl() {
   if (process.env.PUBLIC_URL) return Promise.resolve(publicUrl);
-  const candidates = ['tailscale', '/Applications/Tailscale.app/Contents/MacOS/Tailscale', '/usr/local/bin/tailscale', '/opt/homebrew/bin/tailscale'];
+  const candidates = TAILSCALE_PATHS;
   return new Promise((resolve) => {
     const tryNext = (i) => {
       if (i >= candidates.length) return resolve(publicUrl);
@@ -68,7 +69,10 @@ function detectPublicUrl() {
         if (err) return tryNext(i + 1);
         try {
           const name = JSON.parse(stdout)?.Self?.DNSName?.replace(/\.$/, '');
-          if (name) publicUrl = `https://${name}:${process.env.FUNNEL_PORT || 10000}`;
+          if (name) {
+            const fp = Number(process.env.FUNNEL_PORT || 443); // Funnel erlaubt nur 443, 8443 und 10000
+            publicUrl = fp === 443 ? `https://${name}` : `https://${name}:${fp}`;
+          }
         } catch {
           /* ignorieren */
         }

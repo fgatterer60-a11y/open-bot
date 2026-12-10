@@ -1,6 +1,7 @@
 // Eingebaute Werkzeuge der Bots (Ersatz für die Werkzeuge der Claude-CLI): Dateien, Suche, Web, Terminal.
 // Ob eine Aktion erlaubt ist, entscheidet nicht dieses Modul, sondern die Freigabe-Regeln der App (engine.js);
 // der Runner fragt vor jedem Aufruf nach. Hier steht nur, was die Werkzeuge tun.
+import { shellCommand, killTree, IS_WIN } from './platform.js';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
@@ -269,7 +270,8 @@ export async function runNative(name, input, { cwd, signal, provider, onChild })
         if (!cmd.trim()) return { content: 'command fehlt.', isError: true };
         const timeout = Math.min(600000, Math.max(1000, Math.floor(input.timeout) || 120000));
         return await new Promise((resolve) => {
-          const child = spawn('/bin/bash', ['-c', cmd], { cwd, env: cleanEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
+          const sh = shellCommand(cmd);
+          const child = spawn(sh.file, sh.args, { windowsVerbatimArguments: IS_WIN, cwd, env: cleanEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
           onChild?.(child);
           let out = '';
           let timedOut = false;
@@ -281,9 +283,9 @@ export async function runNative(name, input, { cwd, signal, provider, onChild })
           child.stderr.on('data', add);
           const t = setTimeout(() => {
             timedOut = true;
-            child.kill('SIGKILL');
+            killTree(child);
           }, timeout);
-          const onAbort = () => child.kill('SIGKILL');
+          const onAbort = () => killTree(child);
           signal?.addEventListener('abort', onAbort, { once: true });
           child.on('error', (e) => {
             clearTimeout(t);

@@ -2,16 +2,26 @@
 
 Dein Team aus Bots – als Web-App fürs iPhone, mit einem Modell deiner Wahl: **lokal** (Ollama, LM Studio, llama.cpp …) oder über eine **API** (OpenAI, OpenRouter, Anthropic …). Einzelchats und echte Gruppenchats: jeder Bot hat seine eigene Aufgabe, eigenes Gedächtnis und eigene Werkzeuge und Skills; Bots geben sich Arbeit per @Erwähnung oder `handoff` weiter und holen dich nur für Entscheidungen dazu.
 
-Das ist dieselbe App wie „Claude Bot“, nur mit anderem Antrieb: Statt der Claude-CLI läuft hier eine eigene Agenten-Schleife (`server/runner.js`) gegen den Modell-Anbieter. Alles andere (Oberfläche, Gruppen, Freigaben, Routinen, Seiten, Rollen-Sets, Apps/MCP) ist unverändert. Sie hat eigene Daten, einen eigenen Port (10453) und ein eigenes Cookie und kann deshalb neben „Claude Bot“ laufen.
+Das ist dieselbe App wie „Claude Bot“, nur mit anderem Antrieb: Statt der Claude-CLI läuft hier eine eigene Agenten-Schleife (`server/runner.js`) gegen den Modell-Anbieter. Alles andere (Oberfläche, Gruppen, Freigaben, Routinen, Seiten, Rollen-Sets, Apps/MCP) ist unverändert. Sie hat eigene Daten, einen eigenen Port (10453) und ein eigenes Cookie. „Claude Bot“ (mit Claude-Abo) gehört nicht zu diesem Repository.
 
-## Einrichten
+## Schnellstart
+
+Voraussetzung: [Node.js](https://nodejs.org) 20 oder neuer. Läuft auf **Windows, macOS und Linux**.
 
 ```bash
-cd Open-Bot            # dieser Ordner
+git clone https://github.com/<dein-name>/open-bot.git   # oder ZIP herunterladen und entpacken
+cd open-bot
 npm install
 npm run password       # Passwort selbst setzen (mind. 10 Zeichen)
-./scripts/start.sh     # startet auf http://127.0.0.1:10453, hält den Mac wach
+npm start              # http://127.0.0.1:10453   (macOS/Linux: ./scripts/start.sh, Windows: npm run start:win)
 ```
+
+## Anleitungen
+
+- **[Auf einem alten PC oder MacBook dauerhaft betreiben](docs/HOSTING.md)**: Dauerbetrieb, Autostart, vom Handy erreichbar machen (Tailscale), Updates, Umzug, Fehlersuche.
+- **[API-Schlüssel und lokale Modelle](docs/MODELS.md)**: OpenAI, OpenRouter, Anthropic-API, Ollama, LM Studio; Kosten, Hardware, Sicherheit des Schlüssels.
+
+## Modell einrichten
 
 Dann im Browser `http://127.0.0.1:10453` öffnen, anmelden und **Einstellungen › Modell-Anbieter** ausfüllen:
 
@@ -30,15 +40,15 @@ Jeder Server mit OpenAI-kompatibler Schnittstelle (`/chat/completions`) geht, au
 - **Schlüssel:** Er liegt nur in `data/provider.json` (nur für dich lesbar), taucht nie in der Oberfläche oder in Fehlermeldungen auf und wird nie in die Werkzeug-Umgebung der Bots gegeben. Alternativ: Umgebungsvariable `OPEN_API_KEY`.
 - **Kosten:** Jede Antwort ist ein oder mehrere Modell-Aufrufe (bei Werkzeugnutzung mehrere). Mit API-Anbietern zahlst du pro Token; behalte Gruppen und Routinen im Blick (Einstellungen › Bot › Übergaben begrenzen).
 
-Autostart beim Anmelden (optional): `./scripts/install-autostart.sh` (entfernen mit `--remove`).
-
-Öffentlich über Tailscale Funnel (einmalig):
+Autostart und Zugriff vom Handy (Funnel) stehen ausführlich in [docs/HOSTING.md](docs/HOSTING.md). Kurz:
 
 ```bash
-tailscale funnel --bg --https=10001 http://127.0.0.1:10453
+./scripts/install-autostart.sh      # macOS (LaunchAgent) und Linux (systemd)
+npm run autostart:win               # Windows (Aufgabenplanung)
+tailscale funnel --bg 10453         # öffentliche HTTPS-Adresse (Ports 443, 8443 oder 10000)
 ```
 
-Dann auf dem iPhone die Adresse in Safari öffnen, anmelden, **Teilen → Zum Home-Bildschirm** und die App von dort starten (nur so läuft sie im Vollbild und kann Push). Bei einem API-Anbieter geht der Schlüssel nie übers Netz zu deinem Handy; er bleibt auf dem Mac.
+Dann auf dem iPhone die Adresse in Safari öffnen, anmelden, **Teilen → Zum Home-Bildschirm** und die App von dort starten (nur so läuft sie im Vollbild und kann Push). Bei einem API-Anbieter geht der Schlüssel nie übers Netz zu deinem Handy; er bleibt auf dem Rechner.
 
 ## Was die Bots können
 

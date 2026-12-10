@@ -1,5 +1,6 @@
 // Updates aus GitHub: holt neuen Code mit dem Git des Rechners (deine eigene GitHub-Anmeldung, kein Token in der App).
 // Daten (data/, computer/) liegen in .gitignore und werden nie angefasst.
+import { IS_WIN } from './platform.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFile, spawn } from 'node:child_process';
@@ -130,7 +131,7 @@ export function createUpdater({ root, dataDir, onRestart }) {
     let npm = null;
     if (lockAfter && lockAfter !== lockBefore) {
       npm = await new Promise((resolve) =>
-        execFile('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: root, timeout: 240000, env: process.env }, (err, so, se) => resolve({ ok: !err, err: String(se || err?.message || '').slice(-300) })),
+        execFile(IS_WIN ? 'npm.cmd' : 'npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: root, timeout: 240000, env: process.env, shell: IS_WIN }, (err, so, se) => resolve({ ok: !err, err: String(se || err?.message || '').slice(-300) })),
       );
       if (!npm.ok) return { ok: false, error: 'Der Code ist aktualisiert, aber die Pakete ließen sich nicht installieren: ' + npm.err };
     }
@@ -144,6 +145,8 @@ export function createUpdater({ root, dataDir, onRestart }) {
 
   function restart() {
     try {
+      // Unter Windows startet scripts\start.ps1 den Server nach dem Beenden von selbst neu.
+      if (IS_WIN) return onRestart?.();
       const caff = fs.existsSync('/usr/bin/caffeinate') ? ['/usr/bin/caffeinate', '-is'] : [];
       const cmd = [...caff, process.execPath, ...process.argv.slice(1)];
       spawn('/bin/sh', ['-c', 'sleep 2; exec "$@"', 'sh', ...cmd], { cwd: root, detached: true, stdio: 'ignore', env: process.env }).unref();

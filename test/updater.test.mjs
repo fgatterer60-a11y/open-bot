@@ -23,10 +23,10 @@ sh(remote, 'commit', '-q', '-m', 'Version 1');
 sh(remote, 'config', 'receive.denyCurrentBranch', 'ignore');
 
 test('Adressen werden geprüft', () => {
-  assert.equal(validRepo('https://github.com/felix/open-bot'), 'https://github.com/felix/open-bot');
-  assert.equal(validRepo('https://github.com/felix/open-bot.git/'), 'https://github.com/felix/open-bot.git');
-  assert.equal(validRepo('git@github.com:felix/open-bot.git'), 'git@github.com:felix/open-bot.git');
-  assert.equal(validRepo('https://evil.example/felix/open-bot'), '');
+  assert.equal(validRepo('https://github.com/name/open-bot'), 'https://github.com/name/open-bot');
+  assert.equal(validRepo('https://github.com/name/open-bot.git/'), 'https://github.com/name/open-bot.git');
+  assert.equal(validRepo('git@github.com:name/open-bot.git'), 'git@github.com:name/open-bot.git');
+  assert.equal(validRepo('https://evil.example/name/open-bot'), '');
   assert.equal(validRepo('https://github.com/a/b; rm -rf ~'), '');
   assert.equal(validRepo('--upload-pack=x'), '');
 });

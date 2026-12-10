@@ -240,7 +240,7 @@ export function createEngine({ store, push, root, dataDir, computerDir, port, br
     return found.sort((a, b) => a.at - b.at).map((f) => f.id);
   }
   const mentionsEveryone = (t) => /@(everyone|alle)(?![\p{L}])/iu.test(t);
-  const mentionsUser = (t) => /@(du|nutzer|user|felix)(?![\p{L}])/iu.test(t);
+  const mentionsUser = (t) => /@(du|nutzer|user)(?![\p{L}])/iu.test(t);
 
   // ---------- Prompt-Bausteine ----------
   function systemFor(b, chat) {

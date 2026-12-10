@@ -9,7 +9,10 @@
     "password": "node scripts/set-password.js",
     "icons": "node scripts/make-icons.js",
     "test": "node --test test/crew.test.mjs test/mcp-check.test.mjs test/abilities.test.mjs test/open.test.mjs test/updater.test.mjs test/supabase.test.mjs",
-    "install-apps": "node scripts/install-recommended.js all"
+    "install-apps": "node scripts/install-recommended.js all",
+    "start:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1",
+    "setup:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-windows.ps1",
+    "autostart:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-autostart.ps1"
   },
   "engines": {
     "node": ">=20"

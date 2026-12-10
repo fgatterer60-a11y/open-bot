@@ -1,5 +1,6 @@
 // Kleiner MCP-Client für die Bot-Läufe: verbindet Apps (stdio oder https) und die Crew-Werkzeuge,
 // listet ihre Tools und ruft sie auf. Ersetzt, was die Claude-CLI sonst selbst übernimmt.
+import { mcpCommand, killTree } from './platform.js';
 import { spawn } from 'node:child_process';
 
 const PROTOCOL = '2025-06-18';
@@ -16,7 +17,8 @@ class StdioClient {
     this.dead = false;
   }
   async start(timeoutMs = 60000) {
-    this.child = spawn(this.cfg.command, this.cfg.args || [], { env: { ...process.env, ...(this.cfg.env || {}) }, stdio: ['pipe', 'pipe', 'pipe'] });
+    const mc = mcpCommand(this.cfg.command, this.cfg.args || []);
+    this.child = spawn(mc.command, mc.args, { env: { ...process.env, ...(this.cfg.env || {}) }, stdio: ['pipe', 'pipe', 'pipe'] });
     this.child.stdout.on('data', (d) => {
       this.buf += d.toString();
       let i;
@@ -71,7 +73,7 @@ class StdioClient {
   close() {
     this.dead = true;
     try {
-      this.child?.kill('SIGTERM');
+      killTree(this.child);
     } catch {
       /* schon beendet */
     }
