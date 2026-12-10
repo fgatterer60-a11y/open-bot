@@ -572,6 +572,14 @@ export const EN = {
   'Höchstens 20 Anhänge pro Nachricht': 'At most 20 attachments per message',
   'Der Verlauf wurde gelöscht.': 'History deleted.',
   'Das hat nicht geklappt': "That didn't work",
+  'Technische Details': 'Technical details',
+  'Dein Guthaben beim Modell-Anbieter ist aufgebraucht. Lade es beim Anbieter auf und schreib danach noch einmal.': 'Your balance with the model provider has run out. Top it up with the provider and try again.',
+  'Der Modell-Anbieter lehnt den API-Schlüssel ab. Prüfe den Schlüssel unter Einstellungen › Modell-Anbieter.': 'The model provider rejects the API key. Check the key under Settings › Model provider.',
+  'Das gewählte Modell gibt es beim Anbieter nicht. Prüfe die Modellnamen unter Einstellungen › Modell-Anbieter.': 'The chosen model does not exist at the provider. Check the model names under Settings › Model provider.',
+  'Der Chat ist für dieses Modell zu lang geworden. Setze die Unterhaltung zurück oder wähle ein Modell mit größerem Kontext.': 'The chat has become too long for this model. Reset the conversation or pick a model with a larger context.',
+  'Der Modell-Anbieter ist gerade überlastet. Versuch es in ein paar Minuten noch einmal.': 'The model provider is overloaded right now. Try again in a few minutes.',
+  'Keine Verbindung zum Modell-Anbieter. Läuft der Modell-Server (z. B. Ollama oder LM Studio) und stimmt die Adresse?': 'No connection to the model provider. Is the model server (e.g. Ollama or LM Studio) running and is the address right?',
+  'Der Modell-Anbieter hat die Anfrage nicht angenommen.': 'The model provider did not accept the request.',
   'Befehl fehlt.': 'Command is missing.',
 
   // Systemtexte vom Server

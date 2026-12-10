@@ -3,11 +3,46 @@
 // streamChat() streamt die Antwort, ruft onText mit Textstücken auf und liefert Text, Werkzeugaufrufe und Verbrauch.
 
 export class LlmError extends Error {
-  constructor(message, { status = 0, retryAfter = 0, limited = false } = {}) {
+  constructor(message, { status = 0, retryAfter = 0, limited = false, kind = 'other' } = {}) {
     super(message);
     this.status = status;
     this.retryAfter = retryAfter;
-    this.limited = limited;
+    this.kind = kind;
+    this.limited = limited || kind === 'limit' || kind === 'credits';
+  }
+}
+
+/** Fehlerart aus Statuscode und Antworttext: credits | limit | context | auth | model | overloaded | other. */
+export function classifyError(status, text = '') {
+  const t = String(text);
+  if (status === 402 || /insufficient[_ ](quota|credit|funds)|credit balance|billing|exceeded your current quota|out of credits|payment required/i.test(t)) return 'credits';
+  if (status === 429 || /rate.?limit|usage limit|too many requests|resource_exhausted|quota/i.test(t)) return 'limit';
+  if (/context[ _](length|window)|maximum context|too many tokens|prompt is too long|token limit/i.test(t)) return 'context';
+  if (status === 401 || status === 403 || /invalid.{0,12}api.?key|incorrect api key|authentication|unauthorized/i.test(t)) return 'auth';
+  if (status === 404 || /model.{0,60}(not found|does not exist|not available)|unknown model/i.test(t)) return 'model';
+  if (status >= 500 || /overloaded/i.test(t)) return 'overloaded';
+  return 'other';
+}
+
+/** Verständliche Meldung statt Fehlercode. `reset` = Uhrzeit, ab der es wieder geht (optional). */
+export function friendlyError(kind, reset = '') {
+  switch (kind) {
+    case 'limit':
+      return `Limit erreicht${reset ? ` – wieder ab ${reset} Uhr` : ''}. Dein Modell-Anbieter nimmt gerade keine weiteren Anfragen an (Tarif oder Guthaben prüfen).`;
+    case 'credits':
+      return 'Dein Guthaben beim Modell-Anbieter ist aufgebraucht. Lade es beim Anbieter auf und schreib danach noch einmal.';
+    case 'auth':
+      return 'Der Modell-Anbieter lehnt den API-Schlüssel ab. Prüfe den Schlüssel unter Einstellungen › Modell-Anbieter.';
+    case 'model':
+      return 'Das gewählte Modell gibt es beim Anbieter nicht. Prüfe die Modellnamen unter Einstellungen › Modell-Anbieter.';
+    case 'context':
+      return 'Der Chat ist für dieses Modell zu lang geworden. Setze die Unterhaltung zurück oder wähle ein Modell mit größerem Kontext.';
+    case 'overloaded':
+      return 'Der Modell-Anbieter ist gerade überlastet. Versuch es in ein paar Minuten noch einmal.';
+    case 'connection':
+      return 'Keine Verbindung zum Modell-Anbieter. Läuft der Modell-Server (z. B. Ollama oder LM Studio) und stimmt die Adresse?';
+    default:
+      return 'Der Modell-Anbieter hat die Anfrage nicht angenommen.';
   }
 }
 
@@ -47,13 +82,13 @@ async function post(url, headers, body, signal, key) {
   } catch (e) {
     if (e.name === 'AbortError') throw e;
     const hint = /ECONNREFUSED|fetch failed/i.test(`${e.message} ${e.cause?.code || ''}`) ? ' Läuft der Modell-Server (z. B. Ollama oder LM Studio) und stimmt die Adresse?' : '';
-    throw new LlmError(`Keine Verbindung zum Modell-Anbieter (${scrub(e.cause?.code || e.message, key)}).${hint}`);
+    throw new LlmError(`Keine Verbindung zum Modell-Anbieter (${scrub(e.cause?.code || e.message, key)}).${hint}`, { kind: 'connection' });
   }
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     const retryAfter = Number(res.headers.get('retry-after')) || 0;
-    const limited = res.status === 429 || /rate.?limit|quota|insufficient_quota|credit/i.test(text);
-    throw new LlmError(`Der Modell-Anbieter meldet ${res.status}: ${scrub(text, key)}`, { status: res.status, retryAfter, limited });
+    const kind = classifyError(res.status, text);
+    throw new LlmError(`Der Modell-Anbieter meldet ${res.status}: ${scrub(text, key)}`, { status: res.status, retryAfter, kind });
   }
   return res;
 }
@@ -91,7 +126,7 @@ async function openaiChat({ provider, model, system, messages, tools, signal, on
     } catch {
       continue;
     }
-    if (j.error) throw new LlmError(`Der Modell-Anbieter meldet: ${scrub(j.error.message || JSON.stringify(j.error), provider.apiKey)}`);
+    if (j.error) throw new LlmError(`Der Modell-Anbieter meldet: ${scrub(j.error.message || JSON.stringify(j.error), provider.apiKey)}`, { kind: classifyError(0, `${j.error.type || ''} ${j.error.code || ''} ${j.error.message || ''}`) });
     if (j.usage) usage = { in: j.usage.prompt_tokens || 0, out: j.usage.completion_tokens || 0 };
     const ch = j.choices?.[0];
     if (!ch) continue;
@@ -167,7 +202,7 @@ async function anthropicChat({ provider, model, system, messages, tools, signal,
     } else if (j.type === 'message_delta') {
       usage.out = j.usage?.output_tokens || usage.out;
       finish = j.delta?.stop_reason || finish;
-    } else if (j.type === 'error') throw new LlmError(`Der Modell-Anbieter meldet: ${scrub(j.error?.message, provider.apiKey)}`, { limited: /rate|overloaded|credit/i.test(j.error?.type || '') });
+    } else if (j.type === 'error') throw new LlmError(`Der Modell-Anbieter meldet: ${scrub(j.error?.message, provider.apiKey)}`, { kind: classifyError(0, `${j.error?.type || ''} ${j.error?.message || ''}`) });
   }
   const calls = [...blocks.values()].filter((b) => b.type === 'tool_use').map((b) => ({ id: b.id, name: b.name, raw: b.raw || '{}' }));
   return { text, toolCalls: calls, usage, finish };
@@ -216,7 +251,7 @@ export async function listModels(provider) {
   const url = provider.kind === 'anthropic' ? base.replace(/\/v1$/, '') + '/v1/models?limit=100' : base + '/models';
   const headers = provider.kind === 'anthropic' ? { 'x-api-key': provider.apiKey || '', 'anthropic-version': '2023-06-01' } : provider.apiKey ? { Authorization: `Bearer ${provider.apiKey}` } : {};
   const res = await fetch(url, { headers, signal: AbortSignal.timeout(15000) });
-  if (!res.ok) throw new LlmError(`Der Modell-Anbieter meldet ${res.status}`, { status: res.status });
+  if (!res.ok) throw new LlmError(`Der Modell-Anbieter meldet ${res.status}`, { status: res.status, kind: classifyError(res.status) });
   const j = await res.json();
   return (j.data || j.models || []).map((m) => String(m.id || m.name || '')).filter(Boolean).sort().slice(0, 300);
 }

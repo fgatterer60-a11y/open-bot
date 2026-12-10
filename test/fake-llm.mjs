@@ -75,6 +75,13 @@ export async function startFakeLlm(port = 0) {
     const messages = anthropic ? fromAnthropic(j.messages) : j.messages.slice(1);
     const tools = (j.tools || []).map((t) => t.function?.name || t.name);
     requests.push({ url, model: j.model, system, tools, messages: messages.length, auth: req.headers.authorization || req.headers['x-api-key'] || '' });
+    // Fehler-Auslöser für Tests: Limit, Guthaben, Schlüssel
+    const lastUser = [...messages].reverse().find((m) => m.role === 'user' && typeof m.content === 'string')?.content || '';
+    const fail = lastUser.includes('limit-test') ? [429, 'rate_limit_exceeded', 'Rate limit reached for requests'] : lastUser.includes('credits-test') ? [402, 'insufficient_credits', 'Insufficient credits'] : lastUser.includes('key-test') ? [401, 'invalid_api_key', 'Incorrect API key provided'] : null;
+    if (fail) {
+      res.writeHead(fail[0], { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: { code: fail[1], message: fail[2], type: fail[1] } }));
+    }
     const r = decide({ system, messages, tools });
     res.writeHead(200, { 'Content-Type': 'text/event-stream' });
     const chunks = (r.text || '').match(/[\s\S]{1,14}/g) || [];

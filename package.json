@@ -8,7 +8,7 @@
     "start": "node server/index.js",
     "password": "node scripts/set-password.js",
     "icons": "node scripts/make-icons.js",
-    "test": "node --test test/server.test.mjs test/mcp-check.test.mjs test/abilities.test.mjs test/open.test.mjs test/updater.test.mjs test/supabase.test.mjs",
+    "test": "node --test test/server.test.mjs test/mcp-check.test.mjs test/abilities.test.mjs test/open.test.mjs test/errors.test.mjs test/updater.test.mjs test/supabase.test.mjs",
     "install-apps": "node scripts/install-recommended.js all",
     "start:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1",
     "setup:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-windows.ps1",

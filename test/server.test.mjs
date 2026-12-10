@@ -259,3 +259,20 @@ test('Neue Nachricht während das Team arbeitet: Arbeit läuft weiter, Sprecher 
   assert.ok(!/@/.test(sp[0].text));
   assert.ok(msgs.some((m) => m.kind === 'system' && /ist jetzt dran|is up now/.test(m.text)), 'der wartende Bot meldet sich, wenn er dran ist');
 });
+
+test('Anbieter-Fehler (Limit, Guthaben, Schlüssel) erscheinen als verständlicher Satz, der Code nur eingeklappt', async () => {
+  const b = (await api('/api/bots', { method: 'POST', body: { name: 'Fehlertest', shape: 'cloud', color: 'blue', job: '' } })).data.id;
+  const c = `c_${b}`;
+  for (const [trigger, expect] of [['limit-test', /^Limit erreicht/], ['credits-test', /Guthaben/], ['key-test', /API-Schlüssel/]]) {
+    await api(`/api/chats/${c}/messages`, { method: 'POST', body: { text: trigger } });
+    let err;
+    for (let i = 0; i < 40 && !err; i++) {
+      await sleep(250);
+      err = (await api(`/api/chats/${c}/messages`)).data.messages.filter((m) => m.kind === 'error').at(-1);
+      if (err && !expect.test(err.error)) err = null;
+    }
+    assert.ok(err, `${trigger}: Fehlerkarte erscheint`);
+    assert.ok(!/\b(429|402|401)\b/.test(err.error), 'kein Statuscode im Satz');
+    assert.match(err.detail, /\b(429|402|401)\b/, 'Details enthalten die rohe Meldung');
+  }
+});

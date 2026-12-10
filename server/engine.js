@@ -4,6 +4,7 @@
 // Gruppenchat bekommt jeder Bot beim Zug die neuen Nachrichten der anderen als Protokoll und antwortet in
 // seiner eigenen Sitzung. Bots geben sich Arbeit weiter (@Name oder handoff-Werkzeug); die Züge laufen
 // pro Gruppe nacheinander, insgesamt höchstens MAX_PARALLEL gleichzeitig, und Bot-zu-Bot-Runden sind gedeckelt.
+import { friendlyError } from './llm.js';
 import { toolsOf, toolsAllowed, capTag, abilitiesPrompt, cleanAbilities, applyAbilities } from './abilities.js';
 import { kitFor } from './kits.js';
 import fs from 'node:fs';
@@ -515,7 +516,9 @@ export function createEngine({ store, push, root, dataDir, computerDir, port, br
         text: '',
         streaming: false,
         kind: 'error',
-        error: r.limited ? `Limit erreicht${reset ? ` – wieder ab ${reset} Uhr` : ''}. Dein Modell-Anbieter nimmt gerade keine weiteren Anfragen an (Tarif oder Guthaben prüfen).` : `Das hat nicht geklappt: ${r.error}`,
+        // Bekannte Anbieter-Fehler (Limit, Guthaben, Schlüssel …) als verständlicher Satz; die rohe Meldung nur eingeklappt.
+        error: r.errorKind ? friendlyError(r.errorKind, reset || '') : `Das hat nicht geklappt: ${r.error}`,
+        detail: r.errorKind ? String(r.error || '').slice(0, 600) : '',
         limited: r.limited,
       });
     } else {

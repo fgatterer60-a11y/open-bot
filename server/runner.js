@@ -74,7 +74,7 @@ export function runAgent(o) {
   };
 
   const promise = (async () => {
-    const result = (extra) => ({ ok: false, stopped: killed, text: '', error: '', limited: false, resetsAt: null, cost: 0, inTok: 0, outTok: 0, sessionId: o.sessionId, resumeFailed: false, durationMs: Date.now() - started, ...extra });
+    const result = (extra) => ({ ok: false, stopped: killed, text: '', error: '', errorKind: '', limited: false, resetsAt: null, cost: 0, inTok: 0, outTok: 0, sessionId: o.sessionId, resumeFailed: false, durationMs: Date.now() - started, ...extra });
     const cfg = provider?.get();
     if (!provider?.configured()) return result({ error: 'Kein Modell-Anbieter eingerichtet. Öffne Einstellungen › Modell-Anbieter und trage Adresse und Modell ein.' });
     const model = provider.modelFor(o.model);
@@ -221,7 +221,7 @@ export function runAgent(o) {
     } catch (e) {
       if (killed || e.name === 'AbortError') return result({ stopped: true, error: 'stopped', inTok, outTok });
       const limited = e instanceof LlmError && e.limited;
-      return result({ error: String(e.message || e).slice(0, 600), limited, resetsAt: limited && e.retryAfter ? Date.now() + e.retryAfter * 1000 : null, inTok, outTok, text: textBlocks.join('\n\n') });
+      return result({ error: String(e.message || e).slice(0, 600), errorKind: e instanceof LlmError ? e.kind : '', limited, resetsAt: limited && e.retryAfter ? Date.now() + e.retryAfter * 1000 : null, inTok, outTok, text: textBlocks.join('\n\n') });
     } finally {
       clearTimeout(timer);
       obClient?.close();

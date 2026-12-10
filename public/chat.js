@@ -125,7 +125,7 @@ export async function buildChat(chatId) {
         return `<div class="msg bot" data-m="${m.id}">${who}${quote(m)}${empty ? `<div class="typing"><span class="dots-anim"><span></span><span></span><span></span></span></div>` : m.text ? `<div class="bub">${md(m.text)}</div>` : ''}${m.stopped ? '<div class="stopped-note">Gestoppt</div>' : ''}${react(m)}</div>`;
       }
       case 'error':
-        return `<div class="msg bot" data-m="${m.id}">${who}<div class="err-note">${esc(m.error)}</div></div>`;
+        return `<div class="msg bot" data-m="${m.id}">${who}<div class="err-note">${esc(m.error)}${m.detail ? `<details class="err-detail"><summary>Technische Details</summary><code>${esc(m.detail)}</code></details>` : ''}</div></div>`;
       case 'activity': {
         const n = m.items.length;
         const running = m.items.some((i) => i.status === 'running');
