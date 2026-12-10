@@ -1,6 +1,6 @@
-// Die Figuren von Crew: flache, satte Farbformen mit zwei schrägen weißen Pillen-Augen.
+// Die Figuren von Open Bot: flache, satte Farbformen mit zwei schrägen weißen Pillen-Augen.
 // Keine Kontur, kein Verlauf – die Form und Farbe sagen, wer es ist; die Augen blinzeln, wenn der Bot arbeitet.
-// Eigene Figuren; sie gehören zu Crew und nicht zu einer anderen Marke.
+// Eigene Figuren; sie gehören zu Open Bot und nicht zu einer anderen Marke.
 
 export const COLORS = {
   ink: '#111111',

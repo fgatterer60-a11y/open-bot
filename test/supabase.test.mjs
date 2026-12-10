@@ -51,7 +51,7 @@ test.before(async () => {
   await createAuth(path.join(tmp, 'data')).setPassword('geraete-passwort-1');
   fake = await startFake();
   fakeUrl = `http://127.0.0.1:${fake.address().port}`;
-  srv = spawn('node', ['server/index.js'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), CREW_DATA: path.join(tmp, 'data'), CREW_COMPUTER: path.join(tmp, 'computer') } });
+  srv = spawn('node', ['server/index.js'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), OPENBOT_DATA: path.join(tmp, 'data'), OPENBOT_COMPUTER: path.join(tmp, 'computer') } });
   for (let i = 0; i < 50; i++) { try { await fetch(B + '/login.html'); break; } catch { await sleep(100); } }
 });
 test.after(() => { srv.kill(); fake.close(); fs.rmSync(tmp, { recursive: true, force: true }); });

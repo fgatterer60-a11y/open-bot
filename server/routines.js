@@ -192,7 +192,7 @@ export function createRoutines({ store, engine, broadcast, getPublicUrl }) {
 
   async function checkWatch(r) {
     try {
-      const res = await fetch(r.watch.url, { redirect: 'follow', signal: AbortSignal.timeout(20000), headers: { 'User-Agent': 'Crew/1.0 (+Seitenüberwachung)' } });
+      const res = await fetch(r.watch.url, { redirect: 'follow', signal: AbortSignal.timeout(20000), headers: { 'User-Agent': 'OpenBot/1.0 (+Seitenüberwachung)' } });
       const buf = Buffer.from(await res.arrayBuffer()).subarray(0, 800_000);
       const text = buf.toString('utf8').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, '').replace(/\s+/g, ' ');
       const hash = crypto.createHash('sha256').update(text).digest('hex');

@@ -1,10 +1,10 @@
-// Prüft einen MCP-Server, bevor er in Crew angenommen wird: starten bzw. verbinden,
+// Prüft einen MCP-Server, bevor er in Open Bot angenommen wird: starten bzw. verbinden,
 // „initialize“ aushandeln, Tools auflisten. Kein Claude-Lauf, kostet kein Kontingent.
 import { mcpCommand, killTree } from './platform.js';
 import { spawn } from 'node:child_process';
 
 const PROTOCOL = '2025-06-18';
-const INIT = { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: PROTOCOL, capabilities: {}, clientInfo: { name: 'crew-check', version: '1' } } };
+const INIT = { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: PROTOCOL, capabilities: {}, clientInfo: { name: 'openbot-check', version: '1' } } };
 const INITED = { jsonrpc: '2.0', method: 'notifications/initialized' };
 const LIST = { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} };
 

@@ -1,4 +1,4 @@
-// Crew-Server: statische App, REST-API, WebSocket, Bot-Engine.
+// Open-Bot-Server: statische App, REST-API, WebSocket, Bot-Engine.
 // Lauscht nur auf 127.0.0.1 – nach außen (öffentliches HTTPS) gibt ihn `tailscale funnel` frei.
 // Alles außer Login-Seite, Webhook-Aufrufen (eigener Schlüssel) und öffentlich geteilten Seiten verlangt Anmeldung.
 import http from 'node:http';
@@ -30,8 +30,8 @@ import { createSupabase } from './supabase.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
-const DATA_DIR = process.env.CREW_DATA ? path.resolve(process.env.CREW_DATA) : path.join(ROOT, 'data');
-const COMPUTER_DIR = process.env.CREW_COMPUTER ? path.resolve(process.env.CREW_COMPUTER) : path.join(ROOT, 'computer');
+const DATA_DIR = process.env.OPENBOT_DATA ? path.resolve(process.env.OPENBOT_DATA) : path.join(ROOT, 'data');
+const COMPUTER_DIR = process.env.OPENBOT_COMPUTER ? path.resolve(process.env.OPENBOT_COMPUTER) : path.join(ROOT, 'computer');
 const HOST = process.env.HOST || '127.0.0.1';
 const PORT = Number(process.env.PORT || 10453);
 
@@ -155,7 +155,7 @@ if (!db.settings.kitsMigrated) {
 const botView = (b) => ({
   id: b.id, name: b.name, label: b.label, shape: b.shape, color: b.color, job: b.job, section: b.section || '', pinned: !!b.pinned, hidden: !!b.hidden,
   team: b.team && db.chats[b.team]?.team ? b.team : null, notifications: b.notifications !== false, model: b.model || '', createdAt: b.createdAt, memoryCount: b.memory.length, primary: db.primaryBotId === b.id,
-  tools: Array.isArray(b.tools) ? b.tools : null, crewGroups: Array.isArray(b.crewGroups) ? b.crewGroups : null, appsOff: b.appsOff || [], skills: b.skills || [], kit: b.kit || kitIdForName(b.name) || '',
+  tools: Array.isArray(b.tools) ? b.tools : null, toolGroups: Array.isArray(b.toolGroups) ? b.toolGroups : null, appsOff: b.appsOff || [], skills: b.skills || [], kit: b.kit || kitIdForName(b.name) || '',
 });
 function stateView() {
   return {
@@ -349,7 +349,7 @@ route('GET', '/api/state', async (req, res) => sendJson(res, 200, stateView()));
 // Bots
 route('POST', '/api/bots', async (req, res) => {
   const b = await readJson(req);
-  const bot = engine.createBot({ name: b.name, label: b.label, shape: b.shape, color: b.color, job: b.job, primary: !!b.primary, kit: b.kit, tools: b.tools, crewGroups: b.crewGroups, skills: b.skills, appsOff: b.appsOff });
+  const bot = engine.createBot({ name: b.name, label: b.label, shape: b.shape, color: b.color, job: b.job, primary: !!b.primary, kit: b.kit, tools: b.tools, toolGroups: b.toolGroups, skills: b.skills, appsOff: b.appsOff });
   if (bot.job) {
     const c = engine.ensureBotChat(bot.id);
     engine.enqueue({ chatId: c.id, botId: bot.id, source: 'user', hops: 0, prompt: `Das ist deine Aufgabe: ${bot.job}\n\nMerke sie dir mit dem Tool remember und stell dich mir in ein bis zwei Sätzen vor. Frag nach, was du für den Start noch brauchst.` });
@@ -399,7 +399,7 @@ route('POST', '/api/bots/:id/kit', async (req, res, p) => {
   const b = needBot(p.id);
   const { id } = await readJson(req);
   if (!id) {
-    applyAbilities(b, { tools: null, crewGroups: null, skills: [] });
+    applyAbilities(b, { tools: null, toolGroups: null, skills: [] });
     delete b.kit;
   } else {
     const k = kitFor(String(id), db.settings.language);
@@ -415,7 +415,7 @@ route('POST', '/api/bots/:id/duplicate', async (req, res, p) => {
   const b = needBot(p.id);
   let name = b.name + ' Kopie';
   for (let i = 2; Object.values(db.bots).some((x) => x.name.toLowerCase() === name.toLowerCase()); i++) name = `${b.name} Kopie ${i}`;
-  const nb = engine.createBot({ name, label: b.label, shape: b.shape, color: b.color, job: b.job, tools: b.tools, crewGroups: b.crewGroups, skills: b.skills, appsOff: b.appsOff });
+  const nb = engine.createBot({ name, label: b.label, shape: b.shape, color: b.color, job: b.job, tools: b.tools, toolGroups: b.toolGroups, skills: b.skills, appsOff: b.appsOff });
   // Kopie trägt Profil, Einstellungen, Routinen – aber nicht Verlauf und gelerntes Gedächtnis.
   nb.model = b.model;
   if (b.kit) nb.kit = b.kit;
@@ -448,19 +448,19 @@ route('POST', '/api/bots/:id/library/pin', async (req, res, p) => {
 });
 route('GET', '/api/bots/:id/template', async (req, res, p) => {
   const b = needBot(p.id);
-  const t = { crew: 'bot-template', v: 1, name: b.name, label: b.label, shape: b.shape, color: b.color, job: b.job, model: b.model };
+  const t = { openbot: 'bot-template', v: 1, name: b.name, label: b.label, shape: b.shape, color: b.color, job: b.job, model: b.model };
   if (b.tools) t.tools = b.tools;
-  if (b.crewGroups) t.crewGroups = b.crewGroups;
+  if (b.toolGroups) t.toolGroups = b.toolGroups;
   if (b.skills?.length) t.skills = b.skills.map(({ name, description, instructions }) => ({ name, description, instructions }));
   t.routines = Object.values(db.routines).filter((r) => r.botId === b.id).map((r) => ({ name: r.name, instruction: r.instruction, schedule: r.schedule }));
   sendJson(res, 200, t);
 });
 route('POST', '/api/bots/import', async (req, res) => {
   const t = await readJson(req);
-  if (t.crew !== 'bot-template') throw Object.assign(new Error('Das ist keine Open-Bot-Vorlage'), { status: 400 });
+  if ((t.openbot ?? t.crew) !== 'bot-template') throw Object.assign(new Error('Das ist keine Open-Bot-Vorlage'), { status: 400 });
   let name = String(t.name || 'Bot').slice(0, 40);
   for (let i = 2; Object.values(db.bots).some((x) => x.name.toLowerCase() === name.toLowerCase()); i++) name = `${t.name} ${i}`;
-  const nb = engine.createBot({ name, label: t.label, shape: t.shape, color: t.color, job: t.job, model: t.model, tools: t.tools, crewGroups: t.crewGroups, skills: t.skills });
+  const nb = engine.createBot({ name, label: t.label, shape: t.shape, color: t.color, job: t.job, model: t.model, tools: t.tools, toolGroups: t.toolGroups ?? t.crewGroups, skills: t.skills });
   for (const r of t.routines || []) {
     try {
       const nr = routines.create({ botId: nb.id, name: r.name, instruction: r.instruction, schedule: r.schedule });
@@ -945,10 +945,10 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('Referrer-Policy', 'no-referrer');
 
-    // Interner Kanal für die Crew-MCP-Werkzeuge (nur lokal, mit Lauf-Token)
+    // Interner Kanal für die Open-Bot-MCP-Werkzeuge (nur lokal, mit Lauf-Token)
     if (p === '/internal/tool' && req.method === 'POST') {
       if (!isLoopback(req)) return sendJson(res, 403, { error: 'nur lokal' });
-      const token = String(req.headers['x-crew-token'] || '');
+      const token = String(req.headers['x-openbot-token'] || '');
       const { tool, args } = await readJson(req, 3_000_000);
       return sendJson(res, 200, await handleTool(token, tool, args));
     }

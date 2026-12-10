@@ -27,7 +27,7 @@ function decide({ system, messages, tools }) {
     return offered.has('Bash') ? { text: '', calls: [{ name: 'Bash', args: { command } }] } : { text: 'Ich habe kein Terminal.' };
   }
   if (prompt.includes('ruhig-test')) return { text: '[ruhig]' };
-  if (prompt.includes('page-test')) return { text: '', calls: [{ name: 'mcp__crew__make_page', args: { title: 'Testseite', html: '<!doctype html><h1>Hallo Seite</h1><p>Von Fake.</p>' } }] };
+  if (prompt.includes('page-test')) return { text: '', calls: [{ name: 'mcp__openbot__make_page', args: { title: 'Testseite', html: '<!doctype html><h1>Hallo Seite</h1><p>Von Fake.</p>' } }] };
   if (prompt.includes('tool-test')) {
     // Datei schreiben und wieder lesen (ohne Freigabe, weil im Computer-Ordner)
     const m = /tool-test (\S+)/.exec(prompt);

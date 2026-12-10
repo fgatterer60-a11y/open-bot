@@ -5,7 +5,7 @@ import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { createAuth } from '../server/auth.js';
 
-const DATA_DIR = process.env.CREW_DATA ? path.resolve(process.env.CREW_DATA) : path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
+const DATA_DIR = process.env.OPENBOT_DATA ? path.resolve(process.env.OPENBOT_DATA) : path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const MIN = 10;
 
 function askHidden(question) {

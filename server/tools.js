@@ -1,8 +1,8 @@
-// Handler für die Crew-MCP-Werkzeuge: das, was Bots über den MCP-Server auslösen können.
+// Handler für die Open-Bot-MCP-Werkzeuge: das, was Bots über den MCP-Server auslösen können.
 import fs from 'node:fs';
 import path from 'node:path';
 import { uid } from './store.js';
-import { crewAllowed, capTag, cleanSkills, LIMITS } from './abilities.js';
+import { toolsAllowed, capTag, cleanSkills, LIMITS } from './abilities.js';
 
 const SECRET_RE = /(passwor[dt]|kennwort|\bpin\b|api[-_ ]?key|secret|token|iban|kreditkarte|credit card|cvv|\bsk-[a-z0-9]{16,}|\b\d{13,19}\b)/i;
 const clip = (s, n) => (String(s).length > n ? String(s).slice(0, n - 1) + '…' : String(s));
@@ -31,7 +31,7 @@ export function createTools({ store, engine, routines, push, broadcast }) {
     const chat = db.chats[run.chatId];
     if (!bot || !chat) return err('Bot oder Chat existiert nicht mehr.');
 
-    const allow = crewAllowed(bot);
+    const allow = toolsAllowed(bot);
     if (allow && tool !== 'approve' && !allow.includes(tool)) {
       return err(`Das Werkzeug „${tool}“ gehört nicht zu deinem Fachgebiet. Gib die Aufgabe mit handoff an den Bot weiter, der es kann (list_bots zeigt, wer was kann).`);
     }

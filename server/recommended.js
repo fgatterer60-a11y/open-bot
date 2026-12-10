@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // arXiv legt heruntergeladene Papers ab; hier im Computer-Ordner, damit der Bot sie mit Read lesen kann.
-const PAPERS_DIR = path.join(process.env.CREW_COMPUTER || path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), 'computer'), 'papers');
+const PAPERS_DIR = path.join(process.env.OPENBOT_COMPUTER || path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), 'computer'), 'papers');
 export const RECOMMENDED = [
   {
     key: 'context7',

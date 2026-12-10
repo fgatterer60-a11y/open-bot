@@ -160,7 +160,7 @@ window.addEventListener('hashchange', markSel);
 function renderBanner() {
   const el = $('#hBanner', homeEl);
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  const dismissed = localStorage.getItem('crew-install-dismissed');
+  const dismissed = localStorage.getItem('openbot-install-dismissed');
   let html = '';
   if (S.st?.provider && !S.st.provider.configured) {
     html += `<div class="banner"><span>Noch kein Modell eingerichtet – ohne antworten die Bots nicht. <b>Modell-Anbieter einrichten</b></span><button class="x" id="provGo" aria-label="Einrichten">${ic.chev}</button></div>`;
@@ -174,7 +174,7 @@ function renderBanner() {
     $('#provGo', el).parentElement.onclick = () => go('/provider');
   }
   if ($('#instX', el)) $('#instX', el).onclick = () => {
-    localStorage.setItem('crew-install-dismissed', '1');
+    localStorage.setItem('openbot-install-dismissed', '1');
     renderBanner();
   };
 }
@@ -328,7 +328,7 @@ export function openMarketplace() {
 }
 
 function openImport() {
-  const sh = sheet(`<h2>Bot importieren</h2><div class="pad"><p class="muted" style="margin-top:0">Füge den Vorlagen-Text ein, den dir jemand über „Als Vorlage teilen“ geschickt hat.</p><textarea class="txt" id="imp" rows="6" placeholder='{"crew":"bot-template", …}'></textarea><div id="impErr" class="err"></div><button class="btn" id="impGo" style="margin-top:8px">Importieren</button></div>`);
+  const sh = sheet(`<h2>Bot importieren</h2><div class="pad"><p class="muted" style="margin-top:0">Füge den Vorlagen-Text ein, den dir jemand über „Als Vorlage teilen“ geschickt hat.</p><textarea class="txt" id="imp" rows="6" placeholder='{"openbot":"bot-template", …}'></textarea><div id="impErr" class="err"></div><button class="btn" id="impGo" style="margin-top:8px">Importieren</button></div>`);
   $('#impGo', sh).onclick = async () => {
     try {
       const b = await api('/api/bots/import', { method: 'POST', body: JSON.parse($('#imp', sh).value) });

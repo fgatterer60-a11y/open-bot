@@ -9,7 +9,7 @@ import { createAuth } from '../server/auth.js';
 import { startFakeLlm } from './fake-llm.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crew-t-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'openbot-t-'));
 const PORT = 20000 + Math.floor(Math.random() * 20000);
 const B = `http://127.0.0.1:${PORT}`;
 let srv, cookie = '', fake;
@@ -24,7 +24,7 @@ test.before(async () => {
   await createAuth(path.join(tmp, 'data')).setPassword('test-passwort-123');
   fake = await startFakeLlm();
   fs.writeFileSync(path.join(tmp, 'data', 'provider.json'), JSON.stringify({ kind: 'openai', baseUrl: fake.url + '/v1', apiKey: '', models: { fast: 'fake-klein', balanced: 'fake-mittel', best: 'fake-gross' } }));
-  srv = spawn('node', ['server/index.js'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), CREW_DATA: path.join(tmp, 'data'), CREW_COMPUTER: path.join(tmp, 'computer') } });
+  srv = spawn('node', ['server/index.js'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), OPENBOT_DATA: path.join(tmp, 'data'), OPENBOT_COMPUTER: path.join(tmp, 'computer') } });
   for (let i = 0; i < 50; i++) {
     try { await fetch(B + '/login.html'); break; } catch { await sleep(100); }
   }
@@ -72,16 +72,16 @@ test('Freigabe: Bash wartet auf Karte, Ablehnen wird respektiert', async () => {
   assert.match(last.text, /lasse es/);
 });
 
-test('Fähigkeiten: Rollen-Set begrenzt Werkzeuge, Crew-Funktionen und Apps; der Server lehnt Unerlaubtes ab', async () => {
+test('Fähigkeiten: Rollen-Set begrenzt Werkzeuge, Spezial-Funktionen und Apps; der Server lehnt Unerlaubtes ab', async () => {
   const nameOf = (r) => /Du bist „([^“]+)“/.exec(r.system)?.[1];
   const log = () => fake.requests.map((r) => ({ name: nameOf(r), tools: r.tools, sys: r.system }));
   const fc = (await api('/api/bots', { method: 'POST', body: { name: 'Prüfer', shape: 'heart', color: 'pink', job: 'prüft', kit: 'faktencheck' } })).data;
   assert.deepEqual(fc.tools, ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch']);
-  assert.deepEqual(fc.crewGroups, []);
+  assert.deepEqual(fc.toolGroups, []);
   assert.ok(fc.skills.length >= 3 && fc.skills.every((x) => x.id && x.name && x.instructions));
   const free = (await api('/api/bots', { method: 'POST', body: { name: 'Frei', shape: 'star', color: 'teal', job: 'alles' } })).data;
   assert.equal(free.tools, null);
-  assert.equal(free.crewGroups, null);
+  assert.equal(free.toolGroups, null);
   await sleep(2500);
   // Lauf des eingeschränkten Bots: nur seine Werkzeuge, kein make_page, Skills im Prompt
   await api(`/api/chats/c_${fc.id}/messages`, { method: 'POST', body: { text: 'page-test bitte' } });
@@ -89,8 +89,8 @@ test('Fähigkeiten: Rollen-Set begrenzt Werkzeuge, Crew-Funktionen und Apps; der
   const mine = log().filter((x) => x.name === 'Prüfer').pop();
   const native = mine.tools.filter((t) => !t.startsWith('mcp__'));
   assert.deepEqual(native, ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch']);
-  assert.ok(mine.tools.includes('mcp__crew__handoff') && mine.tools.includes('mcp__crew__remember'));
-  assert.ok(!mine.tools.includes('mcp__crew__make_page') && !mine.tools.includes('mcp__crew__approve'));
+  assert.ok(mine.tools.includes('mcp__openbot__handoff') && mine.tools.includes('mcp__openbot__remember'));
+  assert.ok(!mine.tools.includes('mcp__openbot__make_page') && !mine.tools.includes('mcp__openbot__approve'));
   assert.ok(/Deine Skills/.test(mine.sys) && /zugeschnitten/.test(mine.sys));
   // Ruft der Bot make_page trotzdem auf, bekommt er keine Seite
   const msgs = (await api(`/api/chats/c_${fc.id}/messages`)).data.messages.filter((m) => m.role === 'bot' && m.kind === 'text');
@@ -100,12 +100,12 @@ test('Fähigkeiten: Rollen-Set begrenzt Werkzeuge, Crew-Funktionen und Apps; der
   await sleep(3000);
   const all = log().filter((x) => x.name === 'Frei').pop();
   assert.ok(['Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'Bash'].every((t) => all.tools.includes(t)));
-  assert.ok(all.tools.includes('mcp__crew__make_page'));
+  assert.ok(all.tools.includes('mcp__openbot__make_page'));
   assert.ok(!/Deine Skills/.test(all.sys));
   // Ändern über PATCH: ungültige Werte fliegen raus, Skills werden begrenzt
-  const up = (await api(`/api/bots/${free.id}`, { method: 'PATCH', body: { tools: ['Read', 'Bash', 'Rm'], crewGroups: ['pages', 'nix'], skills: [{ name: 'Test', description: 'd', instructions: 'tu x' }, { name: '', instructions: 'leer' }] } })).data;
+  const up = (await api(`/api/bots/${free.id}`, { method: 'PATCH', body: { tools: ['Read', 'Bash', 'Rm'], toolGroups: ['pages', 'nix'], skills: [{ name: 'Test', description: 'd', instructions: 'tu x' }, { name: '', instructions: 'leer' }] } })).data;
   assert.deepEqual(up.tools, ['Read', 'Bash']);
-  assert.deepEqual(up.crewGroups, ['pages']);
+  assert.deepEqual(up.toolGroups, ['pages']);
   assert.equal(up.skills.length, 1);
   // Zurück auf „alles“
   const back = (await api(`/api/bots/${free.id}/kit`, { method: 'POST', body: { id: '' } })).data;

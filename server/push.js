@@ -19,7 +19,7 @@ export function createPush(dataDir) {
 
   // Apples Push-Dienst verlangt ein "subject" (mailto: oder https:). Bewusst neutral,
   // per Umgebungsvariable VAPID_SUBJECT überschreibbar.
-  const subject = process.env.VAPID_SUBJECT || 'mailto:crew@example.com';
+  const subject = process.env.VAPID_SUBJECT || 'mailto:openbot@example.com';
   webpush.setVapidDetails(subject, keys.publicKey, keys.privateKey);
 
   let subs = [];

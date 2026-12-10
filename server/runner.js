@@ -79,7 +79,7 @@ export function runAgent(o) {
     if (!provider?.configured()) return result({ error: 'Kein Modell-Anbieter eingerichtet. Öffne Einstellungen › Modell-Anbieter und trage Adresse und Modell ein.' });
     const model = provider.modelFor(o.model);
     const timer = setTimeout(() => kill(), o.timeoutMs || 15 * 60e3);
-    let crew = null;
+    let obClient = null;
     let inTok = 0;
     let outTok = 0;
     const textBlocks = [];
@@ -92,7 +92,7 @@ export function runAgent(o) {
         history = h;
       }
 
-      // 2) Werkzeuge: eingebaute + Crew + Apps
+      // 2) Werkzeuge: eingebaute + Open Bot + Apps
       const defs = [];
       const route = new Map(); // Modellname → { kind:'native'|'mcp', client, tool, display }
       for (const n of o.tools || []) if (NATIVE[n]) defs.push({ name: n, description: NATIVE[n].description, parameters: NATIVE[n].parameters }), route.set(n, { kind: 'native', display: n });
@@ -106,11 +106,11 @@ export function runAgent(o) {
       const connected = await Promise.all(
         Object.entries(servers).map(async ([name, sc]) => {
           try {
-            const client = name === 'crew' ? await connectMcp(name, sc, 30000) : await pool.get(name, sc, 90000);
-            if (name === 'crew') crew = client;
+            const client = name === 'openbot' ? await connectMcp(name, sc, 30000) : await pool.get(name, sc, 90000);
+            if (name === 'openbot') obClient = client;
             return { name, client };
           } catch (e) {
-            if (name === 'crew') throw new Error(`Crew-Werkzeuge nicht erreichbar: ${e.message}`);
+            if (name === 'openbot') throw new Error(`Open-Bot-Werkzeuge nicht erreichbar: ${e.message}`);
             unreachable.push(name.replace(/^app_/, ''));
             return null;
           }
@@ -118,7 +118,7 @@ export function runAgent(o) {
       );
       for (const c of connected.filter(Boolean)) {
         for (const t of c.client.tools || []) {
-          if (c.name === 'crew' && t.name === 'approve') continue; // Freigaben macht dieser Runner selbst
+          if (c.name === 'openbot' && t.name === 'approve') continue; // Freigaben macht dieser Runner selbst
           const display = `mcp__${c.name}__${t.name}`;
           let name = safeName(display);
           if (name.length > 64) name = name.slice(0, 55) + '_' + crypto.createHash('sha1').update(display).digest('hex').slice(0, 8);
@@ -177,9 +177,9 @@ export function runAgent(o) {
           else {
             // Freigabe: die App entscheidet nach ihren Regeln (erlaubt sofort, fragt auf dem Handy oder lehnt ab).
             let allowed = true;
-            if (!(rt.kind === 'mcp' && rt.client === crew)) {
+            if (!(rt.kind === 'mcp' && rt.client === obClient)) {
               try {
-                const ap = await callMcpTool(crew, 'approve', { tool_name: display, input, tool_use_id: c.id }, 13 * 3600e3);
+                const ap = await callMcpTool(obClient, 'approve', { tool_name: display, input, tool_use_id: c.id }, 13 * 3600e3);
                 const v = JSON.parse(ap.text);
                 if (v.behavior === 'allow') input = v.updatedInput || input;
                 else {
@@ -224,7 +224,7 @@ export function runAgent(o) {
       return result({ error: String(e.message || e).slice(0, 600), limited, resetsAt: limited && e.retryAfter ? Date.now() + e.retryAfter * 1000 : null, inTok, outTok, text: textBlocks.join('\n\n') });
     } finally {
       clearTimeout(timer);
-      crew?.close();
+      obClient?.close();
     }
   })();
 

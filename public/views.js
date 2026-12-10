@@ -36,7 +36,7 @@ R(/^\/prompt$/, async (m, qs) => {
 });
 
 // =============== Fähigkeiten eines Bots ===============
-// Werkzeuge, Crew-Funktionen, Apps und Skills, die einen Bot für sein Fachgebiet besonders machen.
+// Werkzeuge, Spezial-Funktionen, Apps und Skills, die einen Bot für sein Fachgebiet besonders machen.
 const TOOL_GROUPS = [
   { k: 'search', label: 'Websuche', sub: 'Sucht im Internet nach Quellen und Antworten', tools: ['WebSearch'] },
   { k: 'fetch', label: 'Webseiten lesen', sub: 'Öffnet Links und liest die Seiten', tools: ['WebFetch'] },
@@ -44,7 +44,7 @@ const TOOL_GROUPS = [
   { k: 'write', label: 'Dateien schreiben', sub: 'Legt Dateien an und ändert sie', tools: ['Write', 'Edit'] },
   { k: 'bash', label: 'Terminal', sub: 'Führt Befehle aus – jeder Befehl braucht deine Freigabe', tools: ['Bash'] },
 ];
-const CREW_GROUP_UI = [
+const TOOL_GROUP_UI = [
   { k: 'pages', label: 'Seiten bauen', sub: 'Berichte, Pläne und Tracker als Seite' },
   { k: 'routines', label: 'Routinen einrichten', sub: 'Wiederkehrende Aufgaben vorschlagen und anlegen' },
   { k: 'skills', label: 'Skills lernen', sub: 'Eigene Arbeitsweisen dauerhaft speichern' },
@@ -53,7 +53,7 @@ const CREW_GROUP_UI = [
 const ALL_TOOLS = TOOL_GROUPS.flatMap((g) => g.tools);
 const toolsOn = (b) => (Array.isArray(b.tools) ? b.tools : ALL_TOOLS);
 const toolGroupOn = (b, g) => g.tools.every((t) => toolsOn(b).includes(t));
-const crewOn = (b, k) => !Array.isArray(b.crewGroups) || b.crewGroups.includes(k);
+const groupOn = (b, k) => !Array.isArray(b.toolGroups) || b.toolGroups.includes(k);
 
 function skillSheet(sk) {
   return new Promise((resolve) => {
@@ -153,7 +153,7 @@ R(/^\/bot\/(\w+)$/, async (m) => {
       <div class="gh">Gedächtnis (${data.memory.length})</div><div class="group">${data.memory.length ? data.memory.slice().reverse().slice(0, 40).map((x) => `<div class="gr"><span class="l" style="font-size:15px">${esc(x.text)}</span><button data-mem="${x.id}" aria-label="Vergessen" class="muted">${ic.close.replace('<svg', '<svg width="18" height="18"')}</button></div>`).join('') : '<div class="gr"><span class="l muted">Noch nichts gemerkt. Der Bot entscheidet selbst, was es wert ist – oder sag: „Merk dir …“.</span></div>'}</div>
       <div class="gh">Werkzeuge</div><div class="group">${TOOL_GROUPS.map((g) => `<button class="gr" data-tg="${g.k}"><span class="l">${g.label}<small>${g.sub}</small></span>${sw(toolGroupOn(b, g))}</button>`).join('')}</div>
       <div class="gf">${Array.isArray(b.tools) ? 'Auf das Fachgebiet zugeschnitten: Was hier aus ist, kann der Bot nicht – fehlt ihm etwas, gibt er die Aufgabe an einen Kollegen weiter.' : 'Dieser Bot darf alles. Schalte aus, was er für sein Fachgebiet nicht braucht – das macht ihn gezielter.'}</div>
-      <div class="gh">Besondere Funktionen</div><div class="group">${CREW_GROUP_UI.map((g) => `<button class="gr" data-cg="${g.k}"><span class="l">${g.label}<small>${g.sub}</small></span>${sw(crewOn(b, g.k))}</button>`).join('')}</div>
+      <div class="gh">Besondere Funktionen</div><div class="group">${TOOL_GROUP_UI.map((g) => `<button class="gr" data-cg="${g.k}"><span class="l">${g.label}<small>${g.sub}</small></span>${sw(groupOn(b, g.k))}</button>`).join('')}</div>
       ${`<div class="gh">Apps</div><div class="group">${apps.map((a) => `<button class="gr" data-app="${esc(a.id)}"><span class="l"><span data-nt>${esc(a.name)}</span><small>${a.enabled ? 'Für diesen Bot nutzbar' : 'Ist in den Einstellungen aus'}</small></span>${sw(a.enabled && !(b.appsOff || []).includes(a.id))}</button>`).join('')}${row('Empfohlene Apps …', { id: 'rec', sub: 'Passende Zusatz-Werkzeuge für dieses Fachgebiet' })}</div>`}
       <div class="gh">Skills (${(b.skills || []).length})</div><div class="group">${(b.skills || []).map((k) => `<button class="gr" data-sk="${esc(k.id)}"><span class="l"><span data-nt>${esc(k.name)}</span>${k.description ? `<small data-nt>${esc(k.description)}</small>` : ''}</span><span class="chev">${chev}</span></button>`).join('')}${row('Skill hinzufügen', { id: 'skAdd' })}${row('Rollen-Set anwenden …', { id: 'kit', sub: 'Werkzeuge und Skills einer Vorlage übernehmen' })}</div>
       <div class="gf">Skills sind feste Arbeitsweisen deines Fachgebiets. Der Bot kennt sie bei jedem Zug und wendet sie an, wenn die Aufgabe passt. Er kann auch selbst neue lernen.</div>
@@ -222,9 +222,9 @@ R(/^\/bot\/(\w+)$/, async (m) => {
         await patchBot(id, { tools: ALL_TOOLS.filter((t) => cur.has(t)) }).then(draw);
       } else if (q('[data-cg]')) {
         const k = q('[data-cg]').dataset.cg;
-        const cur = new Set(Array.isArray(b.crewGroups) ? b.crewGroups : CREW_GROUP_UI.map((x) => x.k));
+        const cur = new Set(Array.isArray(b.toolGroups) ? b.toolGroups : TOOL_GROUP_UI.map((x) => x.k));
         cur.has(k) ? cur.delete(k) : cur.add(k);
-        await patchBot(id, { crewGroups: CREW_GROUP_UI.map((x) => x.k).filter((x) => cur.has(x)) }).then(draw);
+        await patchBot(id, { toolGroups: TOOL_GROUP_UI.map((x) => x.k).filter((x) => cur.has(x)) }).then(draw);
       } else if (q('[data-app]')) {
         const a = q('[data-app]').dataset.app;
         const off = new Set(b.appsOff || []);
@@ -419,7 +419,7 @@ R(/^\/page\/(\w+)$/, async (m) => {
   const frame = h(`<iframe class="page" sandbox="allow-scripts" src="/api/pages/${id}/raw" title="${esc(info.title)}"></iframe>`);
   el.append(frame);
   const onMsg = async (e) => {
-    if (e.source !== frame.contentWindow || e.data?.crew !== 'runRoutine') return;
+    if (e.source !== frame.contentWindow || (e.data?.openbot ?? e.data?.crew) !== 'runRoutine') return;
     const rs = await api('/api/routines');
     const r = rs.find((x) => x.id === e.data.id);
     if (!r) return toast('Diese Routine gibt es nicht (mehr)');
@@ -572,7 +572,7 @@ R(/^\/settings\/(\w+)$/, async (m) => {
   const pane = m[1];
   const el = page('', '');
   const body = $('#pBody', el);
-  const titles = { shortcuts: 'Tastenkürzel', appearance: 'Erscheinungsbild', bot: 'Bot', autoreview: 'Auto-Review & Regeln', usage: 'Nutzung', notifications: 'Benachrichtigungen', devices: 'Geräte', import: 'Gedächtnis importieren', about: 'Über Crew' };
+  const titles = { shortcuts: 'Tastenkürzel', appearance: 'Erscheinungsbild', bot: 'Bot', autoreview: 'Auto-Review & Regeln', usage: 'Nutzung', notifications: 'Benachrichtigungen', devices: 'Geräte', import: 'Gedächtnis importieren', about: 'Über Open Bot' };
   el.querySelector('h1').textContent = titles[pane] || 'Einstellungen';
   const s = () => S.st.settings;
   const draw = async () => {

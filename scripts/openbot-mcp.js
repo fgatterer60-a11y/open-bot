@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// Crew-MCP-Server (stdio). Wird von der Claude-CLI pro Bot-Zug gestartet und gibt jedem Bot die
-// Crew-Werkzeuge: merken, an andere Bots übergeben, Routinen, Seiten, Skills, Freigaben …
-// Er hat selbst keine Rechte: jede Anfrage geht an den Crew-Server (127.0.0.1) mit einem Token pro Lauf.
+// Open-Bot-MCP-Server (stdio). Wird von der Claude-CLI pro Bot-Zug gestartet und gibt jedem Bot die
+// Open-Bot-Werkzeuge: merken, an andere Bots übergeben, Routinen, Seiten, Skills, Freigaben …
+// Er hat selbst keine Rechte: jede Anfrage geht an den Open-Bot-Server (127.0.0.1) mit einem Token pro Lauf.
 import http from 'node:http';
 import readline from 'node:readline';
 
-const URL_BASE = process.env.CREW_URL || 'http://127.0.0.1:10453';
-const TOKEN = process.env.CREW_RUN_TOKEN || '';
-// Gibt der Crew-Server eine Liste vor, zeigt dieser Bot nur diese Werkzeuge (der Server prüft zusätzlich selbst).
-const ALLOWED = process.env.CREW_TOOLS ? new Set(process.env.CREW_TOOLS.split(',').filter(Boolean)) : null;
+const URL_BASE = process.env.OPENBOT_URL || 'http://127.0.0.1:10453';
+const TOKEN = process.env.OPENBOT_RUN_TOKEN || '';
+// Gibt der Open-Bot-Server eine Liste vor, zeigt dieser Bot nur diese Werkzeuge (der Server prüft zusätzlich selbst).
+const ALLOWED = process.env.OPENBOT_TOOLS ? new Set(process.env.OPENBOT_TOOLS.split(',').filter(Boolean)) : null;
 
 const str = (description) => ({ type: 'string', description });
 const SCHEDULE = {
@@ -88,7 +88,7 @@ const TOOLS = [
   {
     name: 'make_page',
     description:
-      'Create or update a page: a self-contained HTML document (report, dashboard, tracker) that stays in your Library. Inline CSS/JS only, no external requests. To update the SAME page later, pass its page_id. Buttons can run one of your routines via: parent.postMessage({crew:"runRoutine", id:"<routine id>"}, "*").',
+      'Create or update a page: a self-contained HTML document (report, dashboard, tracker) that stays in your Library. Inline CSS/JS only, no external requests. To update the SAME page later, pass its page_id. Buttons can run one of your routines via: parent.postMessage({openbot:"runRoutine", id:"<routine id>"}, "*").',
     inputSchema: { type: 'object', properties: { title: str('Page title'), html: str('Complete HTML document'), page_id: str('Existing page id to update') }, required: ['title', 'html'] },
   },
   {
@@ -126,7 +126,7 @@ function callServer(tool, args) {
     const body = JSON.stringify({ tool, args });
     const u = new URL(URL_BASE + '/internal/tool');
     const req = http.request(
-      { hostname: u.hostname, port: u.port, path: u.pathname, method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body), 'x-crew-token': TOKEN } },
+      { hostname: u.hostname, port: u.port, path: u.pathname, method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body), 'x-openbot-token': TOKEN } },
       (res) => {
         let d = '';
         res.on('data', (c) => (d += c));
@@ -139,7 +139,7 @@ function callServer(tool, args) {
         });
       }
     );
-    req.on('error', (e) => resolve({ text: `Crew-Server nicht erreichbar: ${e.message}`, isError: true }));
+    req.on('error', (e) => resolve({ text: `Open-Bot-Server nicht erreichbar: ${e.message}`, isError: true }));
     req.end(body);
   });
 }
@@ -155,7 +155,7 @@ rl.on('line', async (line) => {
   }
   const { id, method, params } = msg;
   if (method === 'initialize') {
-    return send({ jsonrpc: '2.0', id, result: { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'crew', version: '1.0.0' } } });
+    return send({ jsonrpc: '2.0', id, result: { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'openbot', version: '1.0.0' } } });
   }
   if (method === 'tools/list') return send({ jsonrpc: '2.0', id, result: { tools: ALLOWED ? TOOLS.filter((t) => t.name === 'approve' || ALLOWED.has(t.name)) : TOOLS } });
   if (method === 'tools/call') {

@@ -1,4 +1,4 @@
-// Kleiner MCP-Client für die Bot-Läufe: verbindet Apps (stdio oder https) und die Crew-Werkzeuge,
+// Kleiner MCP-Client für die Bot-Läufe: verbindet Apps (stdio oder https) und die Open-Bot-Werkzeuge,
 // listet ihre Tools und ruft sie auf. Ersetzt, was die Claude-CLI sonst selbst übernimmt.
 import { mcpCommand, killTree } from './platform.js';
 import { spawn } from 'node:child_process';

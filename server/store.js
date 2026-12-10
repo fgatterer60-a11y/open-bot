@@ -46,6 +46,13 @@ export function createStore(dataDir) {
   try {
     const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
     db = { ...defaults(), ...parsed, settings: { ...defaults().settings, ...(parsed.settings || {}) } };
+    // Ältere Daten: das Feld hieß früher crewGroups
+    for (const b of Object.values(db.bots || {})) {
+      if (b && b.crewGroups !== undefined) {
+        if (b.toolGroups === undefined) b.toolGroups = b.crewGroups;
+        delete b.crewGroups;
+      }
+    }
   } catch {
     /* erster Start */
   }

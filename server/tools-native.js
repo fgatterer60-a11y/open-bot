@@ -177,7 +177,7 @@ async function webSearch(query, searchUrl) {
 }
 
 // ---------- Ausführung ----------
-const SECRET_ENV = /KEY|TOKEN|SECRET|PASSWORD|CREW_|OPEN_API/i;
+const SECRET_ENV = /KEY|TOKEN|SECRET|PASSWORD|OPENBOT_|OPEN_API/i;
 const cleanEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !SECRET_ENV.test(k)));
 
 /**

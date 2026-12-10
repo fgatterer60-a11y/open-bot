@@ -6,7 +6,7 @@ const ALL = ['pages', 'routines', 'skills', 'bots'];
 export const KITS = {
   leitung: {
     tools: ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch'],
-    crewGroups: ALL,
+    toolGroups: ALL,
     de: [
       { name: 'Auftrag zerlegen', description: 'Große Aufgabe in Schritte mit je einem Verantwortlichen teilen', instructions: '1) Ziel und Fertig-Kriterium in einem Satz. 2) 3–6 Schritte, je genau ein Verantwortlicher (Bot nach Fähigkeiten wählen, list_bots). 3) Reihenfolge und Abhängigkeiten nennen. 4) Den ersten Schritt sofort per @Name übergeben.' },
       { name: 'Übergabe-Briefing', description: 'Klare Übergabe an einen Bot', instructions: 'Jede Übergabe enthält: Ziel, vorhandene Eingaben oder Dateien, gewünschtes Format, Grenzen (z. B. nichts senden) und wo das Ergebnis abgelegt wird. Höchstens fünf Zeilen.' },
@@ -20,7 +20,7 @@ export const KITS = {
   },
   recherche: {
     tools: ['Read', 'Write', 'Glob', 'Grep', 'WebSearch', 'WebFetch'],
-    crewGroups: ['pages'],
+    toolGroups: ['pages'],
     de: [
       { name: 'Quellen-Leiter', description: 'Beste Quelle zuerst', instructions: 'Reihenfolge: Primärquelle (Behörde, Studie, Originaldokument) → Fachpresse → Allgemeinpresse → Blogs. Datum jeder Quelle prüfen; bei schnellen Themen nichts über 12 Monate Altes ohne Hinweis.' },
       { name: 'Faktenblatt', description: 'Ergebnis als Kurzantwort plus Belege', instructions: 'Aufbau: Kurzantwort (höchstens 3 Sätze) → Belege (Fakt – Link – Datum) → Unsicherheit (was ungeklärt ist). Als Datei notes/<thema>.md ablegen und mit share_file zeigen.' },
@@ -34,7 +34,7 @@ export const KITS = {
   },
   texter: {
     tools: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebFetch'],
-    crewGroups: [],
+    toolGroups: [],
     de: [
       { name: 'Ton treffen', description: 'Den Ton des Nutzers lernen und halten', instructions: 'Vor dem ersten Entwurf 2–3 Textbeispiele des Nutzers erfragen oder in Dateien suchen. Tonregeln (Anrede, Satzlänge, Lieblings- und Tabuwörter) mit remember speichern und danach immer anwenden.' },
       { name: 'Mail-Entwurf', description: 'Kurze Mails mit klarem Ziel', instructions: 'Betreff mit dem Anliegen. Satz 1: worum es geht. Satz 2–3: nötige Infos. Letzte Zeile: genau eine Bitte mit Frist. Höchstens 120 Wörter. Immer nur Entwurf, nie senden.' },
@@ -48,7 +48,7 @@ export const KITS = {
   },
   faktencheck: {
     tools: ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch'],
-    crewGroups: [],
+    toolGroups: [],
     de: [
       { name: 'Behauptungs-Liste', description: 'Jede prüfbare Aussage einzeln', instructions: 'Den Entwurf in einzelne prüfbare Behauptungen zerlegen (Zahlen, Namen, Daten, Ursache-Wirkung) und jede mit Quelle abhaken: ✔ belegt, ✖ falsch, ? nicht belegbar.' },
       { name: 'Zahlen-Check', description: 'Nachrechnen und Einheiten prüfen', instructions: 'Summen, Prozente, Einheiten und Jahreszahlen nachrechnen. Abweichungen mit Fundstelle und richtigem Wert nennen.' },
@@ -62,7 +62,7 @@ export const KITS = {
   },
   coder: {
     tools: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'Bash'],
-    crewGroups: ['skills'],
+    toolGroups: ['skills'],
     de: [
       { name: 'Kleine Schritte', description: 'Plan, Änderung, Test', instructions: 'Erst den Plan in 2–4 Sätzen nennen, dann die kleinste Änderung, dann testen (Befehle brauchen Freigabe). Nach jedem Schritt zusammenfassen: was geändert, was getestet.' },
       { name: 'Fehler eingrenzen', description: 'Bugs systematisch finden', instructions: 'Reproduzieren → Hypothese → kleinsten Fall isolieren → beheben → Regressionstest schreiben. Nie raten und nie mehrere Dinge gleichzeitig ändern.' },
@@ -76,7 +76,7 @@ export const KITS = {
   },
   planer: {
     tools: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch'],
-    crewGroups: ['pages', 'routines'],
+    toolGroups: ['pages', 'routines'],
     de: [
       { name: 'Zwei Optionen', description: 'Erst wählen lassen', instructions: 'Vor dem Plan zwei klar verschiedene Optionen mit ask_choices anbieten (je eine Zeile Vor- und Nachteil). Erst nach der Wahl ausarbeiten.' },
       { name: 'Tagesplan', description: 'Zeitblöcke mit Puffer', instructions: 'Blöcke mit Uhrzeit, rund 15 % Puffer, Pausen und Wegzeiten; das Wichtigste in die erste Tageshälfte. Als Seite (make_page) mit dem Tag als Titel, bei Änderungen dieselbe Seite aktualisieren.' },
@@ -92,7 +92,7 @@ export const KITS = {
   },
   rueckblick: {
     tools: ['Read', 'Write', 'Glob', 'Grep'],
-    crewGroups: ['pages', 'routines'],
+    toolGroups: ['pages', 'routines'],
     de: [
       { name: 'Wochenformat', description: 'Erledigt, Offen, Nächste Schritte', instructions: 'Immer dieselbe Struktur: Erledigt (Liste) – Offen (mit Grund) – Nächste Schritte (höchstens 3) – eine Zahl der Woche. Als Seite (make_page) „Wochenrückblick KW<Nr>“.' },
       { name: 'Muster erkennen', description: 'Was wiederholt sich?', instructions: 'Aus mehreren Wochen Muster ableiten (was bleibt liegen, was kostet Zeit) und höchstens eine Verbesserung vorschlagen.' },
@@ -106,7 +106,7 @@ export const KITS = {
   },
   lernen: {
     tools: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch'],
-    crewGroups: ['pages', 'routines'],
+    toolGroups: ['pages', 'routines'],
     de: [
       { name: 'Erst einschätzen', description: 'Vorwissen, Ziel und Zeit klären', instructions: 'Bei einem neuen Thema zuerst höchstens drei Fragen: Was weißt du schon? Wofür brauchst du es (Prüfung, Beruf, Neugier)? Wie viel Zeit hast du? Danach das Niveau passend wählen. Nie mit einer Vorlesung starten. Das Ergebnis mit remember festhalten (Thema, Stand, Ziel).' },
       { name: 'Erklären und nachsprechen', description: 'Kurz erklären, dann in eigenen Worten wiederholen lassen', instructions: 'Eine Idee pro Antwort: Kurzerklärung (höchstens 5 Sätze) → ein Alltagsbeispiel → Bitte, es in eigenen Worten zu erklären („Erkläre es mir, als wäre ich neu“). Danach Lücken freundlich benennen und genau diese Stelle neu erklären. Fachwörter erst einführen, wenn der Gedanke sitzt.' },
@@ -131,7 +131,7 @@ export function kitFor(id, lang = 'de') {
   const k = KITS[id];
   if (!k) return null;
   const skills = (lang === 'en' ? k.en : k.de).map((s) => ({ ...s }));
-  return { tools: [...k.tools], crewGroups: [...k.crewGroups], skills };
+  return { tools: [...k.tools], toolGroups: [...k.toolGroups], skills };
 }
 
 /** Vorlagen-ID zu einem Botnamen (deutsch oder englisch), für die einmalige Zuordnung bestehender Bots. */

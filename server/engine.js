@@ -4,7 +4,7 @@
 // Gruppenchat bekommt jeder Bot beim Zug die neuen Nachrichten der anderen als Protokoll und antwortet in
 // seiner eigenen Sitzung. Bots geben sich Arbeit weiter (@Name oder handoff-Werkzeug); die Züge laufen
 // pro Gruppe nacheinander, insgesamt höchstens MAX_PARALLEL gleichzeitig, und Bot-zu-Bot-Runden sind gedeckelt.
-import { toolsOf, crewAllowed, capTag, abilitiesPrompt, cleanAbilities, applyAbilities } from './abilities.js';
+import { toolsOf, toolsAllowed, capTag, abilitiesPrompt, cleanAbilities, applyAbilities } from './abilities.js';
 import { kitFor } from './kits.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,7 +28,7 @@ export function createEngine({ store, push, root, dataDir, computerDir, port, br
   for (const f of fs.readdirSync(TMP)) fs.rmSync(path.join(TMP, f), { force: true });
 
   const presence = { viewing: () => false, anyone: () => false };
-  const runs = new Map(); // Token -> Lauf-Info (für die Crew-MCP-Werkzeuge)
+  const runs = new Map(); // Token -> Lauf-Info (für die Open-Bot-MCP-Werkzeuge)
   const queues = new Map(); // chatId -> Job[]
   const active = new Map(); // chatId -> { job, kill, msgId }
   const approvals = new Map(); // msgId -> { resolve, chatId, timer }
@@ -131,7 +131,7 @@ export function createEngine({ store, push, root, dataDir, computerDir, port, br
     return db.chats[id];
   }
 
-  function createBot({ name, label = '', shape, color, job = '', section = '', model = '', primary = false, kit = '', tools, crewGroups, skills, appsOff }) {
+  function createBot({ name, label = '', shape, color, job = '', section = '', model = '', primary = false, kit = '', tools, toolGroups, skills, appsOff }) {
     name = String(name || '').trim().slice(0, 40);
     if (!name) throw new Error('Name fehlt');
     if (Object.values(db.bots).some((b) => b.name.toLowerCase() === name.toLowerCase())) throw new Error('Ein Bot mit diesem Namen gibt es schon');
@@ -159,7 +159,7 @@ export function createEngine({ store, push, root, dataDir, computerDir, port, br
       applyAbilities(b, cleanAbilities(k, []));
       b.kit = kit;
     }
-    applyAbilities(b, cleanAbilities({ tools, crewGroups, skills, appsOff }, Object.keys(db.apps)));
+    applyAbilities(b, cleanAbilities({ tools, toolGroups, skills, appsOff }, Object.keys(db.apps)));
     db.bots[id] = b;
     if (primary || !db.primaryBotId) db.primaryBotId = id;
     ensureBotChat(id);
@@ -314,9 +314,9 @@ export function createEngine({ store, push, root, dataDir, computerDir, port, br
 
   // ---------- MCP-Konfiguration pro Lauf ----------
   function mcpConfigFor(token, runId, bot = null) {
-    const allow = crewAllowed(bot);
+    const allow = toolsAllowed(bot);
     const servers = {
-      crew: { command: process.execPath, args: [path.join(root, 'scripts', 'crew-mcp.js')], env: { CREW_URL: `http://127.0.0.1:${port}`, CREW_RUN_TOKEN: token, ...(allow ? { CREW_TOOLS: allow.join(',') } : {}) } },
+      openbot: { command: process.execPath, args: [path.join(root, 'scripts', 'openbot-mcp.js')], env: { OPENBOT_URL: `http://127.0.0.1:${port}`, OPENBOT_RUN_TOKEN: token, ...(allow ? { OPENBOT_TOOLS: allow.join(',') } : {}) } },
     };
     for (const a of Object.values(db.apps)) {
       if (!a.enabled || bot?.appsOff?.includes(a.id)) continue;
@@ -437,9 +437,9 @@ export function createEngine({ store, push, root, dataDir, computerDir, port, br
         systemAppend: systemFor(b, chat),
         mcpConfigPath: mcp,
         tools: toolsOf(b),
-        allowedTools: ['mcp__crew'],
-        permissionTool: 'mcp__crew__approve',
-        env: { CREW_RUN_TOKEN: token },
+        allowedTools: ['mcp__openbot'],
+        permissionTool: 'mcp__openbot__approve',
+        env: { OPENBOT_RUN_TOKEN: token },
         onTextStart: () => {
           ensureMsg();
           if (live) {
@@ -453,7 +453,7 @@ export function createEngine({ store, push, root, dataDir, computerDir, port, br
           broadcast({ type: 'delta', chatId: chat.id, id: msg.id, text: t });
         },
         onTool: (t) => {
-          if (/^mcp__crew__approve$/.test(t.name)) return;
+          if (/^mcp__openbot__approve$/.test(t.name)) return;
           if (!actMsg) {
             actMsg = post(chat.id, { role: 'bot', kind: 'activity', botId: b.id, items: [] });
           }
@@ -591,7 +591,7 @@ export function createEngine({ store, push, root, dataDir, computerDir, port, br
       case 'WebFetch': return `ruft ${clip(input.url || '', 60)} ab`;
       case 'Bash': return `Befehl: ${clip(input.command || '', 70)}`;
       default: {
-        const m = /^mcp__crew__(.+)$/.exec(name);
+        const m = /^mcp__openbot__(.+)$/.exec(name);
         if (m) return { remember: 'merkt sich etwas', forget: 'vergisst etwas', handoff: `übergibt an ${input.to || '?'}`, make_page: `Seite „${clip(input.title || '', 40)}“`, share_file: `zeigt ${base(input.path)}`, save_skill: `Skill „${clip(input.name || '', 40)}“`, create_routine: `Routine „${clip(input.name || '', 40)}“`, suggest_routine: 'schlägt eine Routine vor', ask_choices: 'fragt dich', create_bot: `legt Bot „${clip(input.name || '', 30)}“ an`, notify: 'benachrichtigt dich', list_bots: 'schaut ins Team', list_routines: 'schaut in Routinen', update_routine: 'ändert eine Routine' }[m[1]] || m[1];
         const a = /^mcp__app_(.+?)__(.+)$/.exec(name);
         if (a) return `${db.apps[a[1]]?.name || a[1]}: ${a[2]}`;
@@ -858,7 +858,7 @@ export function createEngine({ store, push, root, dataDir, computerDir, port, br
       return { decision: 'allow' };
     }
     if (tool === 'WebSearch' || tool === 'WebFetch' || tool === 'TodoWrite') return { decision: 'allow' };
-    if (/^mcp__crew__/.test(tool)) return { decision: 'allow' };
+    if (/^mcp__openbot__/.test(tool)) return { decision: 'allow' };
     if (['Read', 'Glob', 'Grep'].includes(tool)) return inComputer(input.file_path || input.path || COMPUTER) ? { decision: 'allow' } : { decision: 'ask' };
     if (['Write', 'Edit', 'NotebookEdit'].includes(tool)) return inComputer(input.file_path) ? { decision: 'allow' } : { decision: 'ask' };
     return { decision: 'ask' };

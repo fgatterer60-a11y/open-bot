@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Installiert empfohlene Apps (server/recommended.js) direkt in die Datenbank – ohne Anmeldung am Server.
-// Der Crew-Server muss dafür gestoppt sein (sonst überschreibt er die Änderung).
+// Der Open-Bot-Server muss dafür gestoppt sein (sonst überschreibt er die Änderung).
 //   node scripts/install-recommended.js all
 //   node scripts/install-recommended.js context7 git
 import http from 'node:http';
@@ -12,7 +12,7 @@ import { RECOMMENDED, installRecommended } from '../server/recommended.js';
 import { kitIdForName } from '../server/kits.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DATA = process.env.CREW_DATA || path.join(ROOT, 'data');
+const DATA = process.env.OPENBOT_DATA || path.join(ROOT, 'data');
 const PORT = Number(process.env.PORT || 10453);
 
 const running = await new Promise((resolve) => {
@@ -27,7 +27,7 @@ const running = await new Promise((resolve) => {
   });
 });
 if (running) {
-  console.error(`Der Crew-Server läuft noch auf Port ${PORT}. Bitte zuerst stoppen.`);
+  console.error(`Der Open-Bot-Server läuft noch auf Port ${PORT}. Bitte zuerst stoppen.`);
   process.exit(2);
 }
 

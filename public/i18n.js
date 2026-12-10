@@ -3,19 +3,19 @@
 // Nachrichten von Nutzern und Bots (.bub), Namen (.nm, .t) und Eingaben bleiben unberührt.
 import { EN } from './i18n-en.js';
 
-const stored = localStorage.getItem('crew-lang');
+const stored = localStorage.getItem('openbot-lang');
 export let lang = stored === 'de' ? 'de' : 'en';
 export const LOC = () => (lang === 'en' ? 'en-GB' : 'de-AT');
 
 /** Nach dem Laden der Einstellungen: bei Abweichung merken und einmal neu laden. */
 export function syncLang(serverLang) {
   if (!serverLang || serverLang === lang) return false;
-  localStorage.setItem('crew-lang', serverLang);
+  localStorage.setItem('openbot-lang', serverLang);
   location.reload();
   return true;
 }
 export function setLang(l) {
-  localStorage.setItem('crew-lang', l);
+  localStorage.setItem('openbot-lang', l);
 }
 
 
@@ -71,7 +71,7 @@ const RULES = [
   [/^Gruppe „(.+)“ löschen\?$/, 'Delete group “$1”?'],
   [/^(.+) löschen\?$/, 'Delete $1?'],
   [/^„(.+)“ angelegt – sag ihm den neuen Aufgabenbereich$/, '“$1” created – tell it its new area'],
-  [/^Crew-Vorlage: (.+)$/, 'Crew template: $1'],
+  [/^Open-Bot-Vorlage: (.+)$/, 'Open Bot template: $1'],
   [/^von (.+?)( · pausiert)?$/, (m, a, b) => `by ${a}${b ? ' · paused' : ''}`],
   [/^Nächster Lauf: (.*)$/, (m, a) => `Next run: ${tr(a)}`],
   [/^Gedächtnis \((\d+)\)$/, 'Memory ($1)'],

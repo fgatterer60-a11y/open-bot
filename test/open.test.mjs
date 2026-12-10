@@ -39,12 +39,12 @@ test('Dateiwerkzeuge: schreiben, lesen mit Zeilennummern, ändern, suchen', asyn
 
 test('Terminal: Ausgabe, Fehlercode, Zeitlimit; Geheimnisse der App sind nicht in der Umgebung', async () => {
   process.env.OPEN_API_KEY = 'geheim-abc';
-  process.env.CREW_RUN_TOKEN = 'tok';
+  process.env.OPENBOT_RUN_TOKEN = 'tok';
   const ok = await run('Bash', { command: 'echo hallo; pwd' });
   assert.match(ok.content, /hallo/);
   assert.ok(ok.content.includes(fs.realpathSync(tmp)));
   const env = await run('Bash', { command: 'env' });
-  assert.ok(!/geheim-abc|CREW_RUN_TOKEN/.test(env.content));
+  assert.ok(!/geheim-abc|OPENBOT_RUN_TOKEN/.test(env.content));
   const bad = await run('Bash', { command: 'exit 3' });
   assert.equal(bad.isError, true);
   assert.match(bad.content, /Code 3/);
