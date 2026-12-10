@@ -30,7 +30,7 @@ export function startIntro() {
   const needModel = !S.st.provider?.configured;
   const de = S.st.settings.language !== 'en';
   const steps = ['welcome', ...(needModel ? ['model'] : []), 'who', 'uses', 'tone', 'done'];
-  const data = { name: '', about: '', uses: new Set(), tone: { address: 'du', style: 'casual', length: 'short' } };
+  const data = { name: '', about: '', uses: new Set(), groups: new Set(), tone: { address: 'du', style: 'casual', length: 'short' } };
   const model = { preset: '', baseUrl: '', model: '', key: '', kind: 'openai', ok: false };
   let i = 0;
   const el = h(`<div class="intro" role="dialog" aria-modal="true"><div class="intro-top"><div class="intro-dots"></div><button class="intro-skip" id="inSkip">Überspringen</button></div><div class="intro-body" id="inBody"></div><div class="intro-foot"><button class="btn sec" id="inBack">Zurück</button><button class="btn" id="inNext">Weiter</button></div></div>`);
@@ -59,7 +59,7 @@ export function startIntro() {
       ${de ? `<label class="intro-l">Anrede</label>${seg('address', [['du', 'Du'], ['sie', 'Sie']], data.tone.address)}` : ''}
       <label class="intro-l">Ton</label>${seg('style', [['casual', 'Locker'], ['formal', 'Sachlich']], data.tone.style)}
       <label class="intro-l">Länge der Antworten</label>${seg('length', [['short', 'Kurz'], ['long', 'Ausführlich']], data.tone.length)}`,
-    done: () => `<div class="intro-hero">${blob('cloud', 'blue', { size: 84 })}</div><h1>${data.name ? `Alles klar, ${esc(data.name)}` : 'Alles klar'}</h1><p class="intro-lead">Ich lege jetzt dein Team an. Die Leitung stellt dir danach ein paar Fragen im Chat, damit sie genau weiß, was du haben willst.</p><div class="intro-msg" id="inMsg"></div>`,
+    done: () => `<h1>${data.name ? `Alles klar, ${esc(data.name)}` : 'Alles klar'}</h1><p class="intro-lead">Das schlage ich dir vor. Die Leitung stellt dir danach ein paar Fragen im Chat, damit sie genau weiß, was du haben willst.</p><div id="inPlan"></div><div class="intro-msg" id="inMsg"></div>`,
   };
 
   const draw = () => {
@@ -70,7 +70,24 @@ export function startIntro() {
     next.textContent = k === 'welcome' ? 'Los geht’s' : k === 'done' ? 'Team anlegen' : k === 'model' && !model.preset ? 'Später' : 'Weiter';
     next.disabled = false;
     body.scrollTop = 0;
+    if (k === 'done') loadPlan();
     if (k === 'who') setTimeout(() => $('#inName', el)?.focus(), 50);
+  };
+  let plan = null;
+  const drawPlan = () => {
+    const box = $('#inPlan', el);
+    if (!box || !plan) return;
+    box.innerHTML = `${plan.groups.length ? `<label class="intro-l">Gruppenchats</label><div class="intro-cards one">${plan.groups.map((g) => `<button type="button" class="icard ${data.groups.has(g.id) ? 'on' : ''}" data-group="${esc(g.id)}" aria-pressed="${data.groups.has(g.id)}"><b>${esc(g.name)}</b><span>${esc(g.members.join(', '))}</span><span>${esc(g.blurb || '')}</span></button>`).join('')}</div>` : ''}
+      <label class="intro-l">Einzelchats</label><div class="intro-chips">${plan.bots.map((b) => `<span class="ichip static">${esc(b.name)}</span>`).join('')}</div>`;
+  };
+  const loadPlan = async () => {
+    try {
+      plan = await api('/api/intro/plan', { method: 'POST', body: { uses: [...data.uses] } });
+      data.groups = new Set(plan.groups.map((g) => g.id));
+      drawPlan();
+    } catch (e) {
+      msg(e.message);
+    }
   };
   const msg = (t, ok) => {
     const m = $('#inMsg', el);
@@ -99,7 +116,7 @@ export function startIntro() {
     next.disabled = true;
     msg('Lege dein Team an …', true);
     try {
-      const r = await api('/api/intro', { method: 'POST', body: { name: data.name, about: data.about, uses: [...data.uses], tone: data.tone, again: true } });
+      const r = await api('/api/intro', { method: 'POST', body: { name: data.name, about: data.about, uses: [...data.uses], tone: data.tone, groups: [...data.groups], again: true } });
       await refresh();
       el.remove();
       go(r.chatId ? `/c/${r.chatId}` : '/');
@@ -169,6 +186,14 @@ export function startIntro() {
         data.uses.has(k) ? data.uses.delete(k) : data.uses.add(k);
         us.classList.toggle('on', data.uses.has(k));
         us.setAttribute('aria-pressed', data.uses.has(k));
+        return;
+      }
+      const gr = q('[data-group]');
+      if (gr) {
+        const k = gr.dataset.group;
+        data.groups.has(k) ? data.groups.delete(k) : data.groups.add(k);
+        gr.classList.toggle('on', data.groups.has(k));
+        gr.setAttribute('aria-pressed', data.groups.has(k));
         return;
       }
       const sg = q('.intro-seg button');

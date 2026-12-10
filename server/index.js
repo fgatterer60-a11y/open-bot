@@ -22,6 +22,7 @@ import { createRoutines } from './routines.js';
 import { createTools, mimeOf } from './tools.js';
 import { templates as localTemplates } from './templates.js';
 import { kitFor, kitIdForName } from './kits.js';
+import { INTRO_USES, introPlan } from './intro-plan.js';
 import { cleanAbilities, applyAbilities } from './abilities.js';
 import { recommendedView, installRecommended } from './recommended.js';
 import { checkApp } from './mcp-check.js';
@@ -502,7 +503,10 @@ route('POST', '/api/teams/from-template', async (req, res) => {
 
 // Einführung beim ersten Start: wer bist du, wofür, wie sollen die Bots reden. Legt passende Bots an,
 // merkt sich die Antworten für alle Bots und lässt die Leitung danach mit Auswahlfragen nachhaken.
-const INTRO_USES = { research: ['recherche', 'faktencheck'], writing: ['texter'], coding: ['coder'], planning: ['planer'], learning: ['lernen'], review: ['rueckblick'] };
+route('POST', '/api/intro/plan', async (req, res) => {
+  const d = await readJson(req);
+  sendJson(res, 200, introPlan(d.uses, localTemplates(db.settings.language), db.settings.language));
+});
 route('POST', '/api/intro', async (req, res) => {
   const d = await readJson(req);
   if (db.introDone && !d.again) return sendJson(res, 200, { ok: true, already: true });
@@ -527,20 +531,23 @@ route('POST', '/api/intro', async (req, res) => {
   if (tone.length === 'short' || tone.length === 'long') facts.push(en ? (tone.length === 'short' ? 'Keep answers short.' : 'Answers may be detailed.') : tone.length === 'short' ? 'Antworten kurz halten.' : 'Antworten dürfen ausführlich sein.');
   for (const text of facts) if (!db.about.some((m) => m.text === text)) db.about.push({ id: uid(3), text, at: Date.now() });
   db.about = db.about.slice(-60);
-  // Bots: die Leitung immer, dazu je nach Auswahl
-  const tpls = localTemplates(db.settings.language).bots;
-  const wanted = ['leitung', ...uses.flatMap((u) => INTRO_USES[u])];
+  // Bots und Gruppenchats nach dem Vorschlag (die Auswahl des Nutzers: d.groups = Kennungen der gewünschten Gruppen)
+  const tpls = localTemplates(db.settings.language);
+  const plan = introPlan(uses, tpls, db.settings.language);
+  const idOf = new Map();
   let leader = null;
-  for (const id of [...new Set(wanted)]) {
-    const t = tpls.find((x) => x.id === id);
-    if (!t) continue;
+  for (const pb of plan.bots) {
+    const t = tpls.bots.find((x) => x.id === pb.id);
     const existing = Object.values(db.bots).find((b) => b.name.toLowerCase() === t.name.toLowerCase());
-    if (existing) {
-      if (id === 'leitung') leader = existing;
-      continue;
-    }
-    const nb = engine.createBot({ name: t.name, label: t.label, shape: t.shape, color: t.color, job: t.job, primary: id === 'leitung', kit: t.id });
-    if (id === 'leitung') leader = nb;
+    const bot = existing || engine.createBot({ name: t.name, label: t.label, shape: t.shape, color: t.color, job: t.job, primary: t.id === 'leitung', kit: t.id });
+    idOf.set(t.id, bot.id);
+    if (t.id === 'leitung') leader = bot;
+  }
+  const wantGroups = new Set(Array.isArray(d.groups) ? d.groups : []);
+  for (const g of plan.groups) {
+    if (!wantGroups.has(g.id)) continue;
+    const members = g.botIds.map((i) => idOf.get(i)).filter(Boolean);
+    if (members.length >= 2 && !Object.values(db.chats).some((c) => c.type === 'group' && c.name === g.name)) engine.createGroup({ name: g.name, botIds: members, leadId: idOf.get('leitung') || members[0] });
   }
   db.introDone = true;
   store.save();

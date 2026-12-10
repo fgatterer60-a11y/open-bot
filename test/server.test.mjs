@@ -305,3 +305,16 @@ test('Einführung: merkt sich die Antworten, legt gewählte Bots an, startet die
   assert.equal(again.data.already, true);
   assert.equal((await api('/api/state')).data.aboutCount, st.aboutCount, 'zweiter Aufruf ändert nichts');
 });
+
+test('Einführung: gewählte Gruppenchats werden angelegt, abgewählte nicht, Wiederholen legt nichts doppelt an', async () => {
+  const plan = (await api('/api/intro/plan', { method: 'POST', body: { uses: ['research', 'writing'] } })).data;
+  assert.equal(plan.groups[0].id, 'kampagne');
+  const groupsBefore = (await api('/api/state')).data.chats.filter((c) => c.type === 'group').length;
+  await api('/api/intro', { method: 'POST', body: { again: true, uses: ['research', 'writing'], groups: [] } });
+  assert.equal((await api('/api/state')).data.chats.filter((c) => c.type === 'group').length, groupsBefore, 'abgewählt: keine Gruppe');
+  await api('/api/intro', { method: 'POST', body: { again: true, uses: ['research', 'writing'], groups: ['kampagne'] } });
+  const g1 = (await api('/api/state')).data.chats.filter((c) => c.type === 'group');
+  assert.equal(g1.length, groupsBefore + 1, 'gewählt: eine Gruppe');
+  await api('/api/intro', { method: 'POST', body: { again: true, uses: ['research', 'writing'], groups: ['kampagne'] } });
+  assert.equal((await api('/api/state')).data.chats.filter((c) => c.type === 'group').length, g1.length, 'Wiederholen: nicht doppelt');
+});

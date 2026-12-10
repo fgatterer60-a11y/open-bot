@@ -790,4 +790,9 @@ export const EN = {
   "z. B. llama3.1": "e.g. llama3.1",
   "z. B. claude-sonnet-5-5": "e.g. claude-sonnet-5-5",
   "z. B. gpt-4o-mini": "e.g. gpt-4o-mini",
+  "Das schlage ich dir vor. Die Leitung stellt dir danach ein paar Fragen im Chat, damit sie genau weiß, was du haben willst.": "Here’s what I suggest. Afterwards the lead will ask you a few questions in the chat so it knows exactly what you want.",
+  "Gruppenchats": "Group chats",
+  "Einzelchats": "Single chats",
+  "Mein Team": "My team",
+  "Alle, die du gewählt hast, in einem Chat – die Leitung koordiniert.": "Everyone you picked in one chat – the Lead coordinates.",
 };
