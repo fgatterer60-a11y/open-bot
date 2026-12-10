@@ -574,6 +574,15 @@ export async function buildChat(chatId) {
 
   // Tastatur: Eingabe sichtbar halten
   const vv = window.visualViewport;
+  // Tastatur offen (oder Eingabe fokussiert): kein Abstand für die Home-Anzeige mehr, die Eingabe sitzt direkt an der Tastatur.
+  let kbNow = false;
+  const typing = () => !!el.contains(document.activeElement) && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName);
+  const syncKb = (kb) => {
+    if (kb !== undefined) kbNow = kb;
+    el.classList.toggle('kb-open', kbNow || typing());
+  };
+  el.addEventListener('focusin', () => syncKb());
+  el.addEventListener('focusout', () => setTimeout(() => syncKb(), 80));
   const onVv = () => {
     if (!vv) return;
     // iOS schiebt beim Öffnen der Tastatur den Layout-Viewport: Chat exakt auf den sichtbaren Bereich legen.
@@ -586,6 +595,7 @@ export async function buildChat(chatId) {
       el.style.bottom = '';
       el.style.height = '';
     }
+    syncKb(kb);
     if (near()) toBottom();
   };
   if (vv) {
