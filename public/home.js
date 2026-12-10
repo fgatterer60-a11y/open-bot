@@ -10,14 +10,12 @@ let homeEl;
 export function buildHome() {
   homeEl = h(`<div class="screen under" id="home">
     <div class="home-head"><h1>Open Bot</h1>
-      <button class="circ" id="hSearch" aria-label="Suchen">${ic.search}</button>
-      <button class="circ" id="hPlus" aria-label="Neu">${ic.plus}</button>
-      <button class="circ" id="hGear" aria-label="Einstellungen">${ic.gear}</button></div>
+      <button class="circ" id="hPlus" aria-label="Neu">${art('plus', 26)}</button>
+      <button class="circ" id="hGear" aria-label="Einstellungen">${art('gear', 30)}</button></div>
     <div class="scroll" id="hScroll">
       <div id="hBanner"></div>
       <div id="hList"></div>
     </div></div>`);
-  $('#hSearch', homeEl).onclick = () => go('/search');
   $('#hGear', homeEl).onclick = () => go('/settings');
   $('#hPlus', homeEl).onclick = plusMenu;
   // Glas nur auf der Funktionsebene; erst nach dem Einhängen, weil die Größe gebraucht wird.

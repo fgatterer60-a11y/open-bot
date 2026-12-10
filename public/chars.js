@@ -70,6 +70,9 @@ const ART = {
   // Bot importieren: eine Figur schaut aus einem Paket, Pfeil nach unten
   import: () => `${mini('circle', 'green', 50, 38, 0.52)}<rect x="12" y="52" width="76" height="40" rx="11" fill="${COLORS.coral}"/><path d="M39 66 L50 77 L61 66" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>`,
 };
+// Einstellungen: ein Zahnrad-Klecks mit denselben Augen; Plus: dicke Pillen-Balken wie die Augen
+ART.gear = () => `<g fill="#111"><circle cx="50" cy="50" r="33"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<rect x="39" y="6" width="22" height="22" rx="8" transform="rotate(${a} 50 50)"/>`).join('')}</g><g fill="#fff">${EYES}</g>`;
+ART.plus = () => `<rect x="38" y="8" width="24" height="84" rx="12" fill="#fff"/><rect x="8" y="38" width="84" height="24" rx="12" fill="#fff"/>`;
 export function art(kind, size = 38) {
   return `<svg class="art" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">${(ART[kind] || ART.bot)()}</svg>`;
 }

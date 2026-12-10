@@ -563,3 +563,5 @@ kbd { font-family: ui-monospace, Menlo, monospace; background: var(--fill2); bor
 
 .menu-item.tinted svg.art { width: 40px; height: 40px; color: inherit; }
 .menu-item .mi-ico { background: color-mix(in srgb, var(--c) 12%, var(--bg)); }
+#home .home-head #hGear svg.art { width: 30px; height: 30px; }
+:root[data-theme='dark'] #home .home-head #hGear svg.art path, :root[data-theme='dark'] #home .home-head #hGear svg.art g[fill='#111'] { fill: #f3f3f4; }
