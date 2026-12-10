@@ -16,6 +16,21 @@ npm run password       # Passwort selbst setzen (mind. 10 Zeichen)
 npm start              # http://127.0.0.1:10453   (macOS/Linux: ./scripts/start.sh, Windows: npm run start:win)
 ```
 
+## Von Claude Code einrichten lassen
+
+Du hast [Claude Code](https://claude.com/claude-code) (oder die Claude-Desktop-App mit Code-Reiter)? Dann kopiere diesen Text dort in eine neue Sitzung. Claude richtet Open Bot auf dem Rechner ein, auf dem die Sitzung läuft:
+
+```text
+Richte Open Bot auf diesem Rechner ein und erkläre mir kurz, was du tust.
+
+1. Hole https://github.com/fgatterer60-a11y/open-bot (git clone, sonst ZIP) in einen Ordner, den ich dir nenne, oder nach ~/open-bot.
+2. Lies README.md, docs/HOSTING.md und docs/MODELS.md und folge ihnen. Prüfe zuerst Node.js (Version 20 oder neuer) und Git; fehlt etwas, schlage die Installation vor und frage mich, bevor du etwas installierst.
+3. Führe im Ordner "npm install" aus. Starte den Server (Windows: npm run start:win, sonst npm start) und prüfe, dass http://127.0.0.1:10453 die Anmeldeseite zeigt.
+4. Für das Passwort und den API-Schlüssel gilt: Frage mich NICHT nach dem Wert und gib sie nirgends ein. Sag mir den Befehl "npm run password" und bitte mich, ihn selbst im Terminal auszuführen; den Schlüssel trage ich selbst unter Einstellungen > Modell-Anbieter ein. Helfen darfst du beim Wählen des Anbieters (API oder lokal, z. B. Ollama) und beim Installieren eines lokalen Modells mit Tool-Unterstützung, wenn ich das will.
+5. Richte nach meiner Bestätigung den Dauerbetrieb ein (Autostart, kein Ruhezustand) und den Zugriff vom Handy über Tailscale Funnel. Die Tailscale-Anmeldung mache ich selbst.
+6. Prüfe am Ende: Server läuft, Autostart eingerichtet, Adresse vom Handy erreichbar. Sag mir, was noch offen ist.
+```
+
 ## Anleitungen
 
 - **[Auf einem alten PC oder MacBook dauerhaft betreiben](docs/HOSTING.md)**: Dauerbetrieb, Autostart, vom Handy erreichbar machen (Tailscale), Updates, Umzug, Fehlersuche.
