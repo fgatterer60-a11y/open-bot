@@ -36,6 +36,8 @@ npm run password       # Passwort selbst setzen (mind. 10 Zeichen)
 npm start              # http://127.0.0.1:10453   (macOS/Linux: ./scripts/start.sh, Windows: npm run start:win)
 ```
 
+Beim ersten Öffnen führt dich eine kurze Einführung durch: Modell eintragen (falls noch keins da ist), wer du bist, wofür du Open Bot nutzen willst und wie die Bots mit dir reden sollen. Daraus legt Open Bot passende Bots an, und die Leitung fragt im Chat per Auswahlkarten nach, was du genau brauchst. Du kannst sie überspringen und später unter Einstellungen wiederholen.
+
 ## Von Claude Code einrichten lassen
 
 Du hast [Claude Code](https://claude.com/claude-code) (oder die Claude-Desktop-App mit Code-Reiter)? Dann kopiere diesen Text dort in eine neue Sitzung. Claude richtet Open Bot auf dem Rechner ein, auf dem die Sitzung läuft:

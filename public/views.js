@@ -551,13 +551,14 @@ R(/^\/settings$/, async () => {
   $('#pBody', el).innerHTML = `<div class="group">${row('Erscheinungsbild', { value: { system: 'System', light: 'Hell', dark: 'Dunkel' }[s.appearance], id: 'appearance' })}${row('Bot', { value: `Zeitzone, Modell`, id: 'bot' })}${row('Auto-Review & Regeln', { value: { review: 'Nachfragen', auto: 'Automatisch', all: 'Alle erlauben' }[approvalMode(s)], id: 'autoreview' })}</div>
     <div class="group">${row('Modell-Anbieter', { value: S.st.provider?.configured ? 'Eingerichtet' : 'Nicht eingerichtet', id: 'provider-go' })}</div>
     <div class="group">${row('Apps & Skills', { id: 'apps-go' })}${row('Computer-Ordner', { id: 'computer-go' })}${row('Vorlagen', { id: 'tpl' })}</div>
-    <div class="group">${row('Nutzung', { id: 'usage' })}${row('Benachrichtigungen', { id: 'notifications' })}${row('Geräte', { id: 'devices' })}${row('Gedächtnis importieren', { id: 'import' })}${row('Tastenkürzel', { id: 'shortcuts' })}</div>
+    <div class="group">${row('Nutzung', { id: 'usage' })}${row('Benachrichtigungen', { id: 'notifications' })}${row('Geräte', { id: 'devices' })}${row('Gedächtnis importieren', { id: 'import' })}${row('Einführung wiederholen', { id: 'intro-go' })}${row('Tastenkürzel', { id: 'shortcuts' })}</div>
     <div class="group">${row('Konto & Login', { value: S.st.account?.configured ? 'Supabase' : 'Nur Passwort', id: 'account-go' })}${row('Updates', { value: S.st.update?.available ? 'Verfügbar' : S.st.update?.configured ? 'Aktuell' : 'Nicht eingerichtet', id: 'updates-go' })}${row('Über Open Bot', { id: 'about' })}</div><div style="height:40px"></div>`;
   $('#pBody', el).addEventListener('click', (e) => {
     const r = e.target.closest('[data-id]');
     if (!r) return;
     const id = r.dataset.id;
-    if (id === 'provider-go') go('/provider');
+    if (id === 'intro-go') import('./intro.js').then((m) => m.startIntro());
+    else if (id === 'provider-go') go('/provider');
     else if (id === 'updates-go') go('/updates');
     else if (id === 'account-go') go('/account');
     else if (id === 'apps-go') go('/apps');

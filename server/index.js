@@ -170,6 +170,7 @@ function stateView() {
     update: updater.brief(),
     account: { configured: sb.configured() },
     aboutCount: db.about.length,
+    introDone: !!db.introDone,
     publicUrl,
     pushKey: push.publicKey,
     computer: engine.COMPUTER,
@@ -497,6 +498,63 @@ route('POST', '/api/teams/from-template', async (req, res) => {
   for (const id of fresh) db.bots[id].team = g.id;
   store.save();
   sendJson(res, 201, engine.chatSummary(g));
+});
+
+// Einführung beim ersten Start: wer bist du, wofür, wie sollen die Bots reden. Legt passende Bots an,
+// merkt sich die Antworten für alle Bots und lässt die Leitung danach mit Auswahlfragen nachhaken.
+const INTRO_USES = { research: ['recherche', 'faktencheck'], writing: ['texter'], coding: ['coder'], planning: ['planer'], learning: ['lernen'], review: ['rueckblick'] };
+route('POST', '/api/intro', async (req, res) => {
+  const d = await readJson(req);
+  if (db.introDone && !d.again) return sendJson(res, 200, { ok: true, already: true });
+  if (d.skip) {
+    db.introDone = true;
+    store.save();
+    broadcast({ type: 'changed', what: 'settings' });
+    return sendJson(res, 200, { ok: true });
+  }
+  const en = db.settings.language === 'en';
+  const clipT = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const name = clipT(d.name, 60);
+  const about = clipT(d.about, 400);
+  const uses = [...new Set((Array.isArray(d.uses) ? d.uses : []).filter((u) => INTRO_USES[u]))];
+  const tone = d.tone && typeof d.tone === 'object' ? d.tone : {};
+  const facts = [];
+  if (name) facts.push(en ? `The user's name is ${name}.` : `Der Nutzer heißt ${name}.`);
+  if (about) facts.push(en ? `About the user: ${about}` : `Über den Nutzer: ${about}`);
+  if (uses.length) facts.push(en ? `The user mainly wants to use Open Bot for: ${uses.join(', ')}.` : `Der Nutzer will Open Bot vor allem nutzen für: ${uses.map((u) => ({ research: 'Recherche', writing: 'Schreiben', coding: 'Programmieren', planning: 'Planen', learning: 'Lernen', review: 'Rückblick und Alltag' })[u]).join(', ')}.`);
+  if (tone.address === 'du' || tone.address === 'sie') facts.push(en ? (tone.address === 'sie' ? 'Address the user formally.' : 'Address the user informally.') : tone.address === 'sie' ? 'Sprich den Nutzer mit „Sie“ an.' : 'Sprich den Nutzer mit „du“ an.');
+  if (tone.style === 'casual' || tone.style === 'formal') facts.push(en ? (tone.style === 'casual' ? 'Tone: relaxed and friendly.' : 'Tone: factual and neutral.') : tone.style === 'casual' ? 'Tonfall: locker und freundlich.' : 'Tonfall: sachlich und nüchtern.');
+  if (tone.length === 'short' || tone.length === 'long') facts.push(en ? (tone.length === 'short' ? 'Keep answers short.' : 'Answers may be detailed.') : tone.length === 'short' ? 'Antworten kurz halten.' : 'Antworten dürfen ausführlich sein.');
+  for (const text of facts) if (!db.about.some((m) => m.text === text)) db.about.push({ id: uid(3), text, at: Date.now() });
+  db.about = db.about.slice(-60);
+  // Bots: die Leitung immer, dazu je nach Auswahl
+  const tpls = localTemplates(db.settings.language).bots;
+  const wanted = ['leitung', ...uses.flatMap((u) => INTRO_USES[u])];
+  let leader = null;
+  for (const id of [...new Set(wanted)]) {
+    const t = tpls.find((x) => x.id === id);
+    if (!t) continue;
+    const existing = Object.values(db.bots).find((b) => b.name.toLowerCase() === t.name.toLowerCase());
+    if (existing) {
+      if (id === 'leitung') leader = existing;
+      continue;
+    }
+    const nb = engine.createBot({ name: t.name, label: t.label, shape: t.shape, color: t.color, job: t.job, primary: id === 'leitung', kit: t.id });
+    if (id === 'leitung') leader = nb;
+  }
+  db.introDone = true;
+  store.save();
+  let chatId = null;
+  if (leader) {
+    chatId = engine.ensureBotChat(leader.id).id;
+    const who = [name && (en ? `name: ${name}` : `Name: ${name}`), about && (en ? `about: ${about}` : `über sich: ${about}`)].filter(Boolean).join('; ');
+    const prompt = en
+      ? `The user has just set up Open Bot${who ? ` (${who})` : ''}. You are their main contact. Greet them in one short sentence${name ? ` by name` : ''}. Then find out exactly what they want: ask ONE question at a time with ask_choices (3–4 options that fit what you know about them), and wait for the answer. Start with what they want to get done first. After their answer ask at most two more questions, then suggest a concrete first step and start on it. Save anything new about them with remember (scope about_user). Only offer routines via suggest_routine.`
+      : `Der Nutzer hat gerade Open Bot eingerichtet${who ? ` (${who})` : ''}. Du bist sein Hauptansprechpartner. Begrüße ihn in einem kurzen Satz${name ? ' mit Namen' : ''}. Finde dann heraus, was er genau haben will: Stell immer EINE Frage mit ask_choices (3–4 Optionen, die zu dem passen, was du über ihn weißt) und warte auf die Antwort. Beginne damit, was er als Erstes erledigt haben will. Nach seiner Antwort höchstens zwei weitere Fragen, dann schlag einen konkreten ersten Schritt vor und leg los. Neues über ihn speicherst du mit remember (scope about_user). Routinen bietest du nur mit suggest_routine an.`;
+    engine.enqueue({ chatId, botId: leader.id, source: 'user', hops: 0, prompt });
+  }
+  broadcast({ type: 'changed', what: 'settings' });
+  sendJson(res, 200, { ok: true, chatId });
 });
 
 // Gruppen

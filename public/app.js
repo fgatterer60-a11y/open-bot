@@ -4,6 +4,7 @@ import { buildHome, openNewBot, openNewGroup } from './home.js';
 import { sheet, toast } from './ui.js';
 import { chats, chatById } from './core.js';
 import './chat.js';
+import { shouldShowIntro, startIntro } from './intro.js';
 import './views.js';
 
 async function boot() {
@@ -20,6 +21,7 @@ async function boot() {
   if (S.st.recovered) toast(`Die Datendatei war beschädigt. Open Bot hat eine Sicherung angelegt (${S.st.recovered}) und neu begonnen.`, 12000);
   connectWs();
   await renderRoute();
+  if (shouldShowIntro()) startIntro();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   // Vorgefüllter Text (z. B. „Routine hinzufügen“) in den Chat übernehmen
   new MutationObserver(() => {
