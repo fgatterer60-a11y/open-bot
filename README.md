@@ -4,6 +4,26 @@ Dein Team aus Bots – als Web-App fürs iPhone, mit einem Modell deiner Wahl: *
 
 Das ist dieselbe App wie „Claude Bot“, nur mit anderem Antrieb: Statt der Claude-CLI läuft hier eine eigene Agenten-Schleife (`server/runner.js`) gegen den Modell-Anbieter. Alles andere (Oberfläche, Gruppen, Freigaben, Routinen, Seiten, Rollen-Sets, Apps/MCP) ist unverändert. Sie hat eigene Daten, einen eigenen Port (10453) und ein eigenes Cookie. „Claude Bot“ (mit Claude-Abo) gehört nicht zu diesem Repository.
 
+## So sieht es aus
+
+<p align="center">
+  <img src="docs/screenshots/login.png" alt="Anmeldeseite" width="19%">
+  <img src="docs/screenshots/home-dark.png" alt="Startseite mit allen Bots und Teams" width="19%">
+  <img src="docs/screenshots/team-chat-bottom.png" alt="Team-Chat mit Sprecher-Antwort" width="19%">
+  <img src="docs/screenshots/approval.png" alt="Freigabe-Karte für einen Befehl" width="19%">
+  <img src="docs/screenshots/keyboard-composer.png" alt="Eingabefeld direkt an der Tastatur" width="19%">
+</p>
+
+Auch in hell:
+
+<p align="center">
+  <img src="docs/screenshots/home-light.png" alt="Startseite (hell)" width="24%">
+  <img src="docs/screenshots/team-chat-light.png" alt="Team-Chat (hell)" width="24%">
+  <img src="docs/screenshots/approval-light.png" alt="Freigabe-Karte (hell)" width="24%">
+</p>
+
+_Die Bilder zeigen Demo-Daten, keine echten Chats._
+
 ## Schnellstart
 
 Voraussetzung: [Node.js](https://nodejs.org) 20 oder neuer. Läuft auf **Windows, macOS und Linux**.
