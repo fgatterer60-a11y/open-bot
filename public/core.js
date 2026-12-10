@@ -63,6 +63,7 @@ export function applyTheme() {
   const root = document.documentElement;
   if (a === 'system') delete root.dataset.theme;
   else root.dataset.theme = a;
+  try { localStorage.setItem('appearance', a); } catch { /* privater Modus */ }
   const dark = a === 'dark' || (a === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.querySelectorAll('meta[name=theme-color]').forEach((m) => { m.removeAttribute('media'); m.setAttribute('content', dark ? '#0b0b0c' : '#ffffff'); });
 }
