@@ -24,6 +24,7 @@ import { kitFor, kitIdForName } from './kits.js';
 import { cleanAbilities, applyAbilities } from './abilities.js';
 import { recommendedView, installRecommended } from './recommended.js';
 import { checkApp } from './mcp-check.js';
+import { createUpdater } from './updater.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -35,6 +36,7 @@ const PORT = Number(process.env.PORT || 10453);
 const store = createStore(DATA_DIR);
 const db = store.db;
 const push = createPush(DATA_DIR);
+const updater = createUpdater({ root: ROOT, dataDir: DATA_DIR, onRestart: () => { closeRunner(); store.flush(); setTimeout(() => process.exit(0), 300); } });
 const auth = createAuth(DATA_DIR);
 
 // ---------- WebSocket-Verteiler ----------
@@ -158,6 +160,7 @@ function stateView() {
     primaryBotId: db.primaryBotId,
     limits: null,
     provider: { configured: provider.configured(), local: provider.view().local },
+    update: updater.brief(),
     aboutCount: db.about.length,
     publicUrl,
     pushKey: push.publicKey,
@@ -775,6 +778,21 @@ route('DELETE', '/api/apps/:id', async (req, res, p) => {
   delete db.apps[p.id];
   store.save();
   sendJson(res, 200, { ok: true });
+});
+// Updates aus GitHub (Einstellungen › Updates). Nutzt das Git dieses Rechners und seine GitHub-Anmeldung.
+route('GET', '/api/update', async (req, res) => sendJson(res, 200, await updater.status()));
+route('PUT', '/api/update', async (req, res) => {
+  const d = await readJson(req);
+  sendJson(res, 200, await updater.link(d.repo, d.branch));
+  broadcast({ type: 'changed', what: 'settings' });
+});
+route('POST', '/api/update/check', async (req, res) => {
+  sendJson(res, 200, await updater.check());
+  broadcast({ type: 'changed', what: 'settings' });
+});
+route('POST', '/api/update/apply', async (req, res) => {
+  const d = await readJson(req);
+  sendJson(res, 200, await updater.apply({ force: d.force === true }));
 });
 // Modell-Anbieter (Einstellungen › Modell-Anbieter). Der Schlüssel verlässt den Server nie.
 route('GET', '/api/provider', async (req, res) => sendJson(res, 200, provider.view()));

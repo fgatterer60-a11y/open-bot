@@ -60,3 +60,7 @@ Dann auf dem iPhone die Adresse in Safari öffnen, anmelden, **Teilen → Zum Ho
 `npm test` startet einen Testserver gegen ein Fake-Modell (`test/fake-llm.mjs`, spricht das OpenAI- und das Anthropic-Format), ohne Schlüssel und ohne Kosten. Eigene Testinstanz: `node test/fake-llm.mjs 10460` in einem Terminal, dann `OPEN_API_KEY= CREW_DATA=/pfad CREW_COMPUTER=/pfad PORT=10454 node server/index.js` und das Fake-Modell unter `http://127.0.0.1:10460/v1` eintragen.
 
 Aufbau der Neuerungen: `server/provider.js` (Einstellung), `server/llm.js` (OpenAI- und Anthropic-Anbindung mit Streaming), `server/runner.js` (Agenten-Schleife), `server/tools-native.js` (Werkzeuge), `server/mcp-client.js` (MCP-Client für Apps und Crew-Werkzeuge).
+
+## Updates aus GitHub
+
+Einstellungen › Updates: GitHub-Adresse des eigenen Repositorys eintragen (z. B. `https://github.com/name/open-bot`). Danach zeigt die App an, wenn es neue Commits gibt, und „Jetzt aktualisieren“ lädt sie, installiert bei Bedarf Pakete und startet den Server neu. Daten (`data/`, `computer/`) bleiben unberührt. Bei privaten Repositories muss Git auf dem Rechner bei GitHub angemeldet sein (z. B. `gh auth login`).

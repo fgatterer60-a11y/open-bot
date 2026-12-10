@@ -552,12 +552,13 @@ R(/^\/settings$/, async () => {
     <div class="group">${row('Modell-Anbieter', { value: S.st.provider?.configured ? 'Eingerichtet' : 'Nicht eingerichtet', id: 'provider-go' })}</div>
     <div class="group">${row('Apps & Skills', { id: 'apps-go' })}${row('Computer-Ordner', { id: 'computer-go' })}${row('Vorlagen', { id: 'tpl' })}</div>
     <div class="group">${row('Nutzung', { id: 'usage' })}${row('Benachrichtigungen', { id: 'notifications' })}${row('Geräte', { id: 'devices' })}${row('Gedächtnis importieren', { id: 'import' })}${row('Tastenkürzel', { id: 'shortcuts' })}</div>
-    <div class="group">${row('Über Open Bot', { id: 'about' })}</div><div style="height:40px"></div>`;
+    <div class="group">${row('Updates', { value: S.st.update?.available ? 'Verfügbar' : S.st.update?.configured ? 'Aktuell' : 'Nicht eingerichtet', id: 'updates-go' })}${row('Über Open Bot', { id: 'about' })}</div><div style="height:40px"></div>`;
   $('#pBody', el).addEventListener('click', (e) => {
     const r = e.target.closest('[data-id]');
     if (!r) return;
     const id = r.dataset.id;
     if (id === 'provider-go') go('/provider');
+    else if (id === 'updates-go') go('/updates');
     else if (id === 'apps-go') go('/apps');
     else if (id === 'computer-go') go('/computer');
     else if (id === 'tpl') openMarketplace();
@@ -738,6 +739,100 @@ async function pushAction(a, redraw) {
 }
 
 // =============== Modell-Anbieter ===============
+// =============== Updates aus GitHub ===============
+R(/^\/updates$/, async () => {
+  const el = page('Updates', '');
+  const body = $('#pBody', el);
+  let u = await api('/api/update');
+  let found = null;
+  const when = (t) => (t ? new Date(t).toLocaleString(LOC(), { dateStyle: 'medium', timeStyle: 'short' }) : '–');
+  const ver = (v) => (v ? `<span data-nt>${esc(v.sha)} · ${esc(v.subject)}</span>` : 'Noch nichts installiert');
+  function draw() {
+    if (!u.repo) {
+      body.innerHTML = `<div class="hint">Hier holst du neue Versionen von Open Bot direkt aus deinem GitHub-Repository – ohne neue Datei zu laden. Das Update läuft über das Git dieses Rechners und seine GitHub-Anmeldung; in der App wird kein Zugangsschlüssel gespeichert.</div>
+        <div class="pad" style="padding:0 20px"><span class="lbl">GitHub-Adresse</span><input class="field" id="upUrl" placeholder="https://github.com/name/open-bot" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <div id="upMsg" class="err" style="margin-top:10px"></div><button class="btn" id="upLink" style="margin-top:8px">Mit GitHub verbinden</button></div>
+        <div class="gf">Bei einem privaten Repository muss Git auf diesem Rechner bei GitHub angemeldet sein. Deine Daten (Chats, Einstellungen, Schlüssel) bleiben bei jedem Update unberührt.</div>`;
+      return;
+    }
+    const avail = u.available;
+    body.innerHTML = `<div class="gh">Installiert</div><div class="group"><div class="gr"><span class="l">${ver(u.current)}<small>${u.current ? esc(when(u.current.date)) : ''}</small></span></div></div>
+      <div class="gh">GitHub</div><div class="group"><div class="gr"><span class="l"><span data-nt>${esc(u.repo.replace(/^https:\/\/github\.com\//, ''))}</span><small>Zuletzt geprüft: ${esc(when(u.lastCheck))}</small></span></div></div>
+      ${avail ? `<div class="gh">Update verfügbar</div><div class="group"><div class="gr"><span class="l">${ver(u.latest)}<small>${u.latest ? esc(when(u.latest.date)) : ''}</small></span></div>${(found?.commits || []).map((c) => `<div class="gr"><span class="l" data-nt style="font-size:14px">${esc(c.subject)}</span></div>`).join('')}</div>
+        <div class="pad" style="padding:0 20px"><button class="btn" id="upGo" style="margin-top:8px">Jetzt aktualisieren</button></div>` : `<div class="hint" style="margin-top:12px">Du hast den neuesten Stand.</div>`}
+      <div class="pad" style="padding:0 20px"><div id="upMsg" class="err" style="margin-top:10px"></div><button class="btn sec" id="upCheck" style="margin-top:8px">Nach Updates suchen</button><button class="btn ghost" id="upChange" style="margin-top:8px">Repository ändern</button></div>
+      <div class="gf">Beim Aktualisieren startet der Server kurz neu, laufende Antworten brechen ab. Chats, Einstellungen und Schlüssel bleiben erhalten.</div>`;
+  }
+  draw();
+  const msg = (t, ok) => {
+    const m = $('#upMsg', body);
+    if (!m) return;
+    m.textContent = t;
+    m.style.color = ok ? 'var(--green)' : '';
+  };
+  const waitBack = async () => {
+    for (let i = 0; i < 40; i++) {
+      await new Promise((r) => setTimeout(r, 1500));
+      try {
+        const r = await fetch('/api/update', { credentials: 'same-origin' });
+        if (r.ok) return location.reload();
+      } catch {
+        /* Server startet noch */
+      }
+    }
+    msg('Der Server antwortet noch nicht. Öffne die App in einer Minute neu.');
+  };
+  async function runCheck() {
+    msg('Suche …', true);
+    const r = await api('/api/update/check', { method: 'POST', body: {} });
+    if (!r.ok) return msg(r.error);
+    u = r;
+    found = r;
+    await refresh();
+    draw();
+    if (!r.available) msg('Alles aktuell.', true);
+  }
+  body.addEventListener('click', async (e) => {
+    const q = (x) => e.target.closest(x);
+    try {
+      if (q('#upLink')) {
+        msg('Verbinde …', true);
+        const r = await api('/api/update', { method: 'PUT', body: { repo: $('#upUrl', body).value.trim() } });
+        if (!r.ok) return msg(r.error);
+        u = r;
+        found = r;
+        await refresh();
+        draw();
+      } else if (q('#upCheck')) await runCheck();
+      else if (q('#upChange')) {
+        u = { ...u, repo: '' };
+        draw();
+      } else if (q('#upGo')) {
+        if (!(await confirmDlg({ title: 'Jetzt aktualisieren?', text: 'Open Bot lädt die neue Version, startet kurz neu und lädt sich neu. Laufende Antworten brechen ab.', ok: 'Aktualisieren' }))) return;
+        msg('Lade das Update …', true);
+        let r = await api('/api/update/apply', { method: 'POST', body: {} });
+        if (r.needsForce) {
+          if (!(await confirmDlg({ title: 'Lokale Änderungen überschreiben?', text: r.error, ok: 'Überschreiben', danger: true }))) return msg('');
+          r = await api('/api/update/apply', { method: 'POST', body: { force: true } });
+        }
+        if (!r.ok) return msg(r.error);
+        if (r.restarting) {
+          msg('Aktualisiert. Starte neu …', true);
+          waitBack();
+        } else {
+          u = r;
+          await refresh();
+          draw();
+          msg('Aktualisiert. Bitte den Server neu starten.', true);
+        }
+      }
+    } catch (err) {
+      msg(String(err.message || err));
+    }
+  });
+  return el;
+});
+
 R(/^\/provider$/, async () => {
   const el = page('Modell-Anbieter', '');
   const body = $('#pBody', el);
