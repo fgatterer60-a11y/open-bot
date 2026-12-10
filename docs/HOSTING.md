@@ -18,7 +18,7 @@ Open Bot ist ein kleiner Server (Node.js) plus eine Web-App fürs Handy. Die Bot
 ## 1. Installieren
 
 ```bash
-git clone https://github.com/<dein-name>/open-bot.git
+git clone https://github.com/fgatterer60-a11y/open-bot.git
 cd open-bot
 npm install
 npm run password        # Passwort selbst setzen (mind. 10 Zeichen)

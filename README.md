@@ -9,7 +9,7 @@ Das ist dieselbe App wie „Claude Bot“, nur mit anderem Antrieb: Statt der Cl
 Voraussetzung: [Node.js](https://nodejs.org) 20 oder neuer. Läuft auf **Windows, macOS und Linux**.
 
 ```bash
-git clone https://github.com/<dein-name>/open-bot.git   # oder ZIP herunterladen und entpacken
+git clone https://github.com/fgatterer60-a11y/open-bot.git   # oder ZIP herunterladen und entpacken
 cd open-bot
 npm install
 npm run password       # Passwort selbst setzen (mind. 10 Zeichen)
@@ -73,7 +73,7 @@ Aufbau der Neuerungen: `server/provider.js` (Einstellung), `server/llm.js` (Open
 
 ## Updates aus GitHub
 
-Einstellungen › Updates: GitHub-Adresse des eigenen Repositorys eintragen (z. B. `https://github.com/name/open-bot`). Danach zeigt die App an, wenn es neue Commits gibt, und „Jetzt aktualisieren“ lädt sie, installiert bei Bedarf Pakete und startet den Server neu. Daten (`data/`, `computer/`) bleiben unberührt. Bei privaten Repositories muss Git auf dem Rechner bei GitHub angemeldet sein (z. B. `gh auth login`).
+Einstellungen › Updates: GitHub-Adresse des eigenen Repositorys eintragen (z. B. `https://github.com/fgatterer60-a11y/open-bot`). Danach zeigt die App an, wenn es neue Commits gibt, und „Jetzt aktualisieren“ lädt sie, installiert bei Bedarf Pakete und startet den Server neu. Daten (`data/`, `computer/`) bleiben unberührt. Bei privaten Repositories muss Git auf dem Rechner bei GitHub angemeldet sein (z. B. `gh auth login`).
 
 ## Anmeldung mit E-Mail (Supabase)
 
