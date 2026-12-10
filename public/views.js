@@ -552,13 +552,14 @@ R(/^\/settings$/, async () => {
     <div class="group">${row('Modell-Anbieter', { value: S.st.provider?.configured ? 'Eingerichtet' : 'Nicht eingerichtet', id: 'provider-go' })}</div>
     <div class="group">${row('Apps & Skills', { id: 'apps-go' })}${row('Computer-Ordner', { id: 'computer-go' })}${row('Vorlagen', { id: 'tpl' })}</div>
     <div class="group">${row('Nutzung', { id: 'usage' })}${row('Benachrichtigungen', { id: 'notifications' })}${row('Geräte', { id: 'devices' })}${row('Gedächtnis importieren', { id: 'import' })}${row('Tastenkürzel', { id: 'shortcuts' })}</div>
-    <div class="group">${row('Updates', { value: S.st.update?.available ? 'Verfügbar' : S.st.update?.configured ? 'Aktuell' : 'Nicht eingerichtet', id: 'updates-go' })}${row('Über Open Bot', { id: 'about' })}</div><div style="height:40px"></div>`;
+    <div class="group">${row('Konto & Login', { value: S.st.account?.configured ? 'Supabase' : 'Nur Passwort', id: 'account-go' })}${row('Updates', { value: S.st.update?.available ? 'Verfügbar' : S.st.update?.configured ? 'Aktuell' : 'Nicht eingerichtet', id: 'updates-go' })}${row('Über Open Bot', { id: 'about' })}</div><div style="height:40px"></div>`;
   $('#pBody', el).addEventListener('click', (e) => {
     const r = e.target.closest('[data-id]');
     if (!r) return;
     const id = r.dataset.id;
     if (id === 'provider-go') go('/provider');
     else if (id === 'updates-go') go('/updates');
+    else if (id === 'account-go') go('/account');
     else if (id === 'apps-go') go('/apps');
     else if (id === 'computer-go') go('/computer');
     else if (id === 'tpl') openMarketplace();
@@ -739,6 +740,54 @@ async function pushAction(a, redraw) {
 }
 
 // =============== Modell-Anbieter ===============
+// =============== Konto & Login (Supabase) ===============
+R(/^\/account$/, async () => {
+  const el = page('Konto & Login', '');
+  const body = $('#pBody', el);
+  let a = await api('/api/account');
+  function draw() {
+    body.innerHTML = `<div class="hint">Verbinde Open Bot mit einem Supabase-Projekt. Dann melden sich Leute mit ihrer E-Mail und ihrem Supabase-Passwort an. Freigegeben sind nur die E-Mail-Adressen unten – sie sehen alle dieselben Bots, Chats und Einstellungen.</div>
+      <div class="pad" style="padding:0 20px">
+        <span class="lbl">Projekt-Adresse</span><input class="field" id="sbUrl" value="${esc(a.url || '')}" placeholder="https://abc.supabase.co" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <span class="lbl">Anon-Schlüssel (public)${a.hasKey ? ' – gespeichert, leer lassen zum Behalten' : ''}</span><input class="field" id="sbKey" type="password" autocomplete="off" placeholder="${a.hasKey ? '••••••••' : 'eyJ…'}" autocapitalize="off" spellcheck="false">
+        <span class="lbl">Freigegebene E-Mail-Adressen (eine pro Zeile, die erste ist deine)</span><textarea class="field" id="sbMails" rows="4" autocapitalize="off" spellcheck="false" placeholder="du@example.com">${esc((a.emails || []).join('\n'))}</textarea>
+        <div id="sbMsg" class="err" style="margin-top:10px"></div>
+        <button class="btn" id="sbSave" style="margin-top:8px">${a.configured ? 'Sichern' : 'Verbinden und einschalten'}</button>
+        ${a.configured ? '<button class="btn ghost" id="sbOff" style="margin-top:8px">E-Mail-Anmeldung ausschalten</button>' : ''}
+      </div>
+      <div class="gf">So geht es: In Supabase ein Projekt anlegen, unter Authentication › Users die Konten erstellen (oder einladen), unter Project Settings › API den Schlüssel „anon public“ kopieren. Der geheime „service_role“-Schlüssel wird nie gebraucht. ${a.passwordLogin ? 'Das Geräte-Passwort bleibt als zweiter Weg zum Anmelden erhalten.' : 'Es ist kein Geräte-Passwort gesetzt – wenn Supabase nicht erreichbar ist, kommst du nur über „npm run password“ wieder hinein.'}</div>`;
+  }
+  draw();
+  const msg = (t, ok) => {
+    const m = $('#sbMsg', body);
+    if (!m) return;
+    m.textContent = t;
+    m.style.color = ok ? 'var(--green)' : '';
+  };
+  body.addEventListener('click', async (e) => {
+    const q = (x) => e.target.closest(x);
+    try {
+      if (q('#sbSave')) {
+        msg('Prüfe die Verbindung …', true);
+        const r = await api('/api/account', { method: 'PUT', body: { url: $('#sbUrl', body).value.trim(), anonKey: $('#sbKey', body).value.trim(), emails: $('#sbMails', body).value } });
+        if (!r.ok) return msg(r.error);
+        a = r;
+        await refresh();
+        draw();
+        msg('Verbunden. Ab jetzt gilt die Anmeldung mit E-Mail.', true);
+      } else if (q('#sbOff')) {
+        if (!(await confirmDlg({ title: 'E-Mail-Anmeldung ausschalten?', text: a.passwordLogin ? 'Danach melden sich alle nur noch mit dem Geräte-Passwort an. Angemeldete E-Mail-Geräte werden abgemeldet.' : 'Es ist kein Geräte-Passwort gesetzt. Danach kommst du nur über „npm run password“ wieder hinein.', ok: 'Ausschalten', danger: true }))) return;
+        a = await api('/api/account', { method: 'DELETE' });
+        await refresh();
+        draw();
+      }
+    } catch (err) {
+      msg(String(err.message || err));
+    }
+  });
+  return el;
+});
+
 // =============== Updates aus GitHub ===============
 R(/^\/updates$/, async () => {
   const el = page('Updates', '');

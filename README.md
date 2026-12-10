@@ -64,3 +64,7 @@ Aufbau der Neuerungen: `server/provider.js` (Einstellung), `server/llm.js` (Open
 ## Updates aus GitHub
 
 Einstellungen › Updates: GitHub-Adresse des eigenen Repositorys eintragen (z. B. `https://github.com/name/open-bot`). Danach zeigt die App an, wenn es neue Commits gibt, und „Jetzt aktualisieren“ lädt sie, installiert bei Bedarf Pakete und startet den Server neu. Daten (`data/`, `computer/`) bleiben unberührt. Bei privaten Repositories muss Git auf dem Rechner bei GitHub angemeldet sein (z. B. `gh auth login`).
+
+## Anmeldung mit E-Mail (Supabase)
+
+Einstellungen › Konto & Login: Projekt-Adresse und „anon public“-Schlüssel eines Supabase-Projekts eintragen sowie die freigegebenen E-Mail-Adressen. Danach meldet man sich mit E-Mail und Supabase-Passwort an; das Geräte-Passwort (`npm run password`) bleibt als zweiter Weg. Konten legst du in Supabase unter Authentication › Users an. Der geheime service_role-Schlüssel wird nie gebraucht. Alle Freigegebenen teilen sich dieselben Bots, Chats und Einstellungen – es gibt keine getrennten Daten pro Nutzer.

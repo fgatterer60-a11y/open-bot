@@ -13,6 +13,27 @@ document.getElementById('floats').innerHTML = spots
   .join('');
 
 const f = document.getElementById('f');
+const emailEl = document.getElementById('em');
+const swap = document.getElementById('swap');
+let mode = 'password'; // 'email' = Supabase-Konto
+function setMode(m) {
+  mode = m;
+  emailEl.hidden = m !== 'email';
+  emailEl.required = m === 'email';
+  document.getElementById('pw').placeholder = m === 'email' ? 'Passwort' : 'Passwort';
+  document.getElementById('pw').autocomplete = 'current-password';
+  swap.textContent = m === 'email' ? 'Mit Geräte-Passwort anmelden' : 'Mit E-Mail anmelden';
+}
+swap.addEventListener('click', () => setMode(mode === 'email' ? 'password' : 'email'));
+fetch('/api/auth', { credentials: 'same-origin' })
+  .then((r) => r.json())
+  .then((a) => {
+    if (a.supabase) {
+      setMode('email');
+      swap.hidden = !a.hasPassword;
+    }
+  })
+  .catch(() => {});
 const err = document.getElementById('err');
 f.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -24,10 +45,19 @@ f.addEventListener('submit', async (e) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
-      body: JSON.stringify({ password: document.getElementById('pw').value }),
+      body: JSON.stringify(mode === 'email' ? { email: emailEl.value.trim(), password: document.getElementById('pw').value } : { password: document.getElementById('pw').value }),
     });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || 'Anmeldung fehlgeschlagen');
+    if (!r.ok) {
+      const msgs = {
+        wrong: mode === 'email' ? 'E-Mail oder Passwort stimmt nicht – oder der Zugang ist nicht freigegeben.' : 'Falsches Passwort.',
+        locked: `Zu viele Versuche. Bitte in ${d.minutes || 15} Minuten erneut versuchen.`,
+        unconfirmed: 'Bitte bestätige zuerst deine E-Mail-Adresse (Link in der E-Mail von Supabase).',
+        unreachable: 'Der Anmelde-Server ist gerade nicht erreichbar.',
+        'no-password': 'Es ist noch kein Passwort gesetzt.',
+      };
+      throw new Error(msgs[d.error] || d.error || 'Anmeldung fehlgeschlagen');
+    }
     const next = new URLSearchParams(location.search).get('next');
     location.href = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
   } catch (x) {

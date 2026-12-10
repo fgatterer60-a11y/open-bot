@@ -25,6 +25,7 @@ import { cleanAbilities, applyAbilities } from './abilities.js';
 import { recommendedView, installRecommended } from './recommended.js';
 import { checkApp } from './mcp-check.js';
 import { createUpdater } from './updater.js';
+import { createSupabase } from './supabase.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -37,7 +38,8 @@ const store = createStore(DATA_DIR);
 const db = store.db;
 const push = createPush(DATA_DIR);
 const updater = createUpdater({ root: ROOT, dataDir: DATA_DIR, onRestart: () => { closeRunner(); store.flush(); setTimeout(() => process.exit(0), 300); } });
-const auth = createAuth(DATA_DIR);
+const sb = createSupabase(DATA_DIR);
+const auth = createAuth(DATA_DIR, { external: (email) => (email === undefined ? sb.configured() : sb.configured() && sb.allowed(email)) });
 
 // ---------- WebSocket-Verteiler ----------
 const clients = new Set(); // { ws, visible, chat }
@@ -161,6 +163,7 @@ function stateView() {
     limits: null,
     provider: { configured: provider.configured(), local: provider.view().local },
     update: updater.brief(),
+    account: { configured: sb.configured() },
     aboutCount: db.about.length,
     publicUrl,
     pushKey: push.publicKey,
@@ -779,6 +782,16 @@ route('DELETE', '/api/apps/:id', async (req, res, p) => {
   store.save();
   sendJson(res, 200, { ok: true });
 });
+// Konto & Login über Supabase (Einstellungen › Konto & Login)
+route('GET', '/api/account', async (req, res) => sendJson(res, 200, { ...sb.view(), passwordLogin: auth.hasPassword() }));
+route('PUT', '/api/account', async (req, res) => {
+  const out = await sb.update(await readJson(req));
+  sendJson(res, 200, { ...out, passwordLogin: auth.hasPassword() });
+});
+route('DELETE', '/api/account', async (req, res) => {
+  sb.clear();
+  sendJson(res, 200, { ...sb.view(), passwordLogin: auth.hasPassword() });
+});
 // Updates aus GitHub (Einstellungen › Updates). Nutzt das Git dieses Rechners und seine GitHub-Anmeldung.
 route('GET', '/api/update', async (req, res) => sendJson(res, 200, await updater.status()));
 route('PUT', '/api/update', async (req, res) => {
@@ -964,17 +977,36 @@ const server = http.createServer(async (req, res) => {
     }
 
     // Anmeldung
-    if (p === '/api/auth' && req.method === 'GET') return sendJson(res, 200, { hasPassword: auth.hasPassword(), loggedIn: auth.check(req) });
+    if (p === '/api/auth' && req.method === 'GET') return sendJson(res, 200, { hasPassword: auth.hasPassword(), supabase: sb.configured(), loggedIn: auth.check(req) });
     if (p === '/api/login' && req.method === 'POST') {
       if (!sameOrigin(req)) return sendJson(res, 403, { error: 'Falsche Herkunft' });
-      if (!auth.hasPassword()) return sendJson(res, 503, { error: 'no-password' });
       let pw = '';
+      let email = '';
       try {
-        pw = JSON.parse(await readBody(req, 4096)).password;
+        const b = JSON.parse(await readBody(req, 4096));
+        pw = b.password;
+        email = typeof b.email === 'string' ? b.email : '';
       } catch {
         return sendJson(res, 400, { error: 'ungültig' });
       }
       const ip = clientIp(req);
+      if (email) {
+        // Anmeldung mit E-Mail über Supabase
+        const wait = auth.lockedFor(ip);
+        if (wait) return sendJson(res, 429, { error: 'locked', minutes: Math.ceil(wait / 60000) });
+        const r = await sb.signIn(email, pw);
+        if (r.reason === 'unreachable') return sendJson(res, 503, { error: 'unreachable' });
+        if (!r.ok) {
+          auth.recordFail(ip);
+          console.warn(`[login] E-Mail-Anmeldung abgelehnt (${r.reason}) von ${ip}`);
+          return sendJson(res, r.reason === 'unconfirmed' ? 403 : 401, { error: r.reason === 'unconfirmed' ? 'unconfirmed' : 'wrong' });
+        }
+        auth.clearFails(ip);
+        res.setHeader('Set-Cookie', auth.cookie(auth.createSession(req, r.email), !isLocalHost(req.headers.host)));
+        console.log(`[login] ${r.email} angemeldet (${ip})`);
+        return sendJson(res, 200, { ok: true });
+      }
+      if (!auth.hasPassword()) return sendJson(res, 503, { error: 'no-password' });
       const r = await auth.login(pw, ip);
       if (r.locked) return sendJson(res, 429, { error: 'locked', minutes: Math.ceil(r.locked / 60000) });
       if (!r.ok) {

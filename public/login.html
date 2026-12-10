@@ -21,9 +21,11 @@
     <p>Dein Team aus Bots, die die Arbeit erledigen.</p>
     <form class="actions" id="f" autocomplete="on">
       <input type="text" name="username" value="crew" autocomplete="username" hidden>
+      <input class="field" id="em" type="email" name="email" placeholder="E-Mail" autocomplete="username" autocapitalize="off" hidden>
       <input class="field" id="pw" type="password" name="password" placeholder="Passwort" autocomplete="current-password" required>
       <div class="err" id="err" role="alert"></div>
       <button class="btn" id="go" type="submit">Anmelden</button>
+      <button class="btn ghost" id="swap" type="button" hidden>Mit E-Mail anmelden</button>
     </form>
   </div>
 </div>

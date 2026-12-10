@@ -15,7 +15,7 @@ const MAX_FAILS_TOTAL = 20;
 
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
-export function createAuth(dataDir) {
+export function createAuth(dataDir, { external = () => false } = {}) {
   const file = path.join(dataDir, 'auth.json');
   let state = { password: null, sessions: {} };
   let mtime = 0;
@@ -70,6 +70,11 @@ export function createAuth(dataDir) {
   }
 
   return {
+    /** Fehlversuch-Sperre auch für den Login über Supabase nutzen. */
+    lockedFor,
+    recordFail,
+    clearFails: (ip) => fails.delete(ip),
+
     hasPassword() {
       load();
       return !!state.password;
@@ -100,11 +105,11 @@ export function createAuth(dataDir) {
       return { ok: true };
     },
 
-    createSession(req) {
+    createSession(req, email) {
       load();
       const token = crypto.randomBytes(32).toString('base64url');
       const now = Date.now();
-      state.sessions[sha256(token)] = { created: now, seen: now, ua: String(req.headers['user-agent'] || '').slice(0, 160) };
+      state.sessions[sha256(token)] = { created: now, seen: now, ua: String(req.headers['user-agent'] || '').slice(0, 160), ...(email ? { email } : {}) };
       // Älteste Sitzungen verwerfen, wenn es zu viele werden.
       const keys = Object.keys(state.sessions).sort((a, b) => state.sessions[a].seen - state.sessions[b].seen);
       while (keys.length > MAX_SESSIONS) delete state.sessions[keys.shift()];
@@ -116,10 +121,11 @@ export function createAuth(dataDir) {
     check(req) {
       load();
       const token = tokenFrom(req);
-      if (!token || !state.password) return false;
+      if (!token || (!state.password && !external())) return false;
       const key = sha256(token);
       const s = state.sessions[key];
       if (!s) return false;
+      if (s.email && !external(s.email)) return false; // Freigabe entzogen oder Anmeldung ausgeschaltet
       const now = Date.now();
       if (now - s.seen > SESSION_MS) {
         delete state.sessions[key];
@@ -138,7 +144,7 @@ export function createAuth(dataDir) {
       load();
       const cur = tokenFrom(req) ? sha256(tokenFrom(req)).slice(0, 12) : null;
       return Object.entries(state.sessions)
-        .map(([k, s]) => ({ id: k.slice(0, 12), name: s.name || '', ua: s.ua, created: s.created, seen: s.seen, current: k.slice(0, 12) === cur }))
+        .map(([k, s]) => ({ id: k.slice(0, 12), name: s.name || '', email: s.email || '', ua: s.ua, created: s.created, seen: s.seen, current: k.slice(0, 12) === cur }))
         .sort((a, b) => b.seen - a.seen);
     },
     renameSession(id, name) {
