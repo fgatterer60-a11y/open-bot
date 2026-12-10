@@ -22,7 +22,7 @@ import { createRoutines } from './routines.js';
 import { createTools, mimeOf } from './tools.js';
 import { templates as localTemplates } from './templates.js';
 import { kitFor, kitIdForName } from './kits.js';
-import { INTRO_USES, introPlan } from './intro-plan.js';
+import { INTRO_USES, introPlan, introFacts } from './intro-plan.js';
 import { cleanAbilities, applyAbilities } from './abilities.js';
 import { recommendedView, installRecommended } from './recommended.js';
 import { checkApp } from './mcp-check.js';
@@ -529,6 +529,7 @@ route('POST', '/api/intro', async (req, res) => {
   if (tone.address === 'du' || tone.address === 'sie') facts.push(en ? (tone.address === 'sie' ? 'Address the user formally.' : 'Address the user informally.') : tone.address === 'sie' ? 'Sprich den Nutzer mit „Sie“ an.' : 'Sprich den Nutzer mit „du“ an.');
   if (tone.style === 'casual' || tone.style === 'formal') facts.push(en ? (tone.style === 'casual' ? 'Tone: relaxed and friendly.' : 'Tone: factual and neutral.') : tone.style === 'casual' ? 'Tonfall: locker und freundlich.' : 'Tonfall: sachlich und nüchtern.');
   if (tone.length === 'short' || tone.length === 'long') facts.push(en ? (tone.length === 'short' ? 'Keep answers short.' : 'Answers may be detailed.') : tone.length === 'short' ? 'Antworten kurz halten.' : 'Antworten dürfen ausführlich sein.');
+  facts.push(...introFacts(d, db.settings.language));
   for (const text of facts) if (!db.about.some((m) => m.text === text)) db.about.push({ id: uid(3), text, at: Date.now() });
   db.about = db.about.slice(-60);
   // Bots und Gruppenchats nach dem Vorschlag (die Auswahl des Nutzers: d.groups = Kennungen der gewünschten Gruppen)

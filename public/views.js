@@ -545,26 +545,66 @@ R(/^\/search$/, async () => {
 const approvalMode = (st) => st.approvalMode || (st.autoReview === false ? 'all' : 'review');
 const saveSettings = (d) => api('/api/settings', { method: 'PATCH', body: d }).then(refresh);
 
+// Einstellungen: oben nur wenige Ordner, jeder öffnet eine eigene Seite mit den passenden Einträgen.
+const settingsRows = () => {
+  const s = S.st.settings;
+  return {
+    appearance: row('Erscheinungsbild', { value: { system: 'System', light: 'Hell', dark: 'Dunkel' }[s.appearance], id: 'appearance' }),
+    shortcuts: row('Tastenkürzel', { id: 'shortcuts' }),
+    provider: row('Modell-Anbieter', { value: S.st.provider?.configured ? 'Eingerichtet' : 'Nicht eingerichtet', id: 'provider-go' }),
+    bot: row('Bot', { value: 'Zeitzone, Modell', id: 'bot' }),
+    autoreview: row('Auto-Review & Regeln', { value: { review: 'Nachfragen', auto: 'Automatisch', all: 'Alle erlauben' }[approvalMode(s)], id: 'autoreview' }),
+    tpl: row('Vorlagen', { id: 'tpl' }),
+    apps: row('Apps & Skills', { id: 'apps-go' }),
+    computer: row('Computer-Ordner', { id: 'computer-go' }),
+    notifications: row('Benachrichtigungen', { id: 'notifications' }),
+    devices: row('Geräte', { id: 'devices' }),
+    account: row('Konto & Login', { value: S.st.account?.configured ? 'Supabase' : 'Nur Passwort', id: 'account-go' }),
+    usage: row('Nutzung', { id: 'usage' }),
+    import: row('Gedächtnis importieren', { id: 'import' }),
+    intro: row('Einführung wiederholen', { id: 'intro-go' }),
+    updates: row('Updates', { value: S.st.update?.available ? 'Verfügbar' : S.st.update?.configured ? 'Aktuell' : 'Nicht eingerichtet', id: 'updates-go' }),
+    about: row('Über Open Bot', { id: 'about' }),
+  };
+};
+const SETTINGS_FOLDERS = [
+  { id: 'look', icon: '🎨', title: 'Darstellung', sub: () => ({ system: 'System', light: 'Hell', dark: 'Dunkel' }[S.st.settings.appearance]), items: ['appearance', 'shortcuts'] },
+  { id: 'bots', icon: '🤖', title: 'Bots & Modell', sub: () => (S.st.provider?.configured ? 'Modell eingerichtet' : 'Modell fehlt noch'), items: ['provider', 'bot', 'autoreview', 'tpl'] },
+  { id: 'skills', icon: '🧩', title: 'Fähigkeiten', sub: () => 'Apps, Skills, Ordner', items: ['apps', 'computer'] },
+  { id: 'notify', icon: '🔔', title: 'Mitteilungen & Geräte', sub: () => 'Push, angemeldete Geräte', items: ['notifications', 'devices'] },
+  { id: 'account', icon: '🔐', title: 'Konto & Anmeldung', sub: () => (S.st.account?.configured ? 'Supabase' : 'Nur Passwort'), items: ['account'] },
+  { id: 'more', icon: '⚙️', title: 'Mehr', sub: () => 'Nutzung, Updates, Info', items: ['usage', 'import', 'intro', 'updates', 'about'] },
+];
+const settingsGo = (id) => {
+  if (id === 'intro-go') import('./intro.js').then((m) => m.startIntro());
+  else if (id === 'provider-go') go('/provider');
+  else if (id === 'updates-go') go('/updates');
+  else if (id === 'account-go') go('/account');
+  else if (id === 'apps-go') go('/apps');
+  else if (id === 'computer-go') go('/computer');
+  else if (id === 'tpl') openMarketplace();
+  else go(`/settings/${id}`);
+};
+
 R(/^\/settings$/, async () => {
   const el = page('Einstellungen', '');
-  const s = S.st.settings;
-  $('#pBody', el).innerHTML = `<div class="group">${row('Erscheinungsbild', { value: { system: 'System', light: 'Hell', dark: 'Dunkel' }[s.appearance], id: 'appearance' })}${row('Bot', { value: `Zeitzone, Modell`, id: 'bot' })}${row('Auto-Review & Regeln', { value: { review: 'Nachfragen', auto: 'Automatisch', all: 'Alle erlauben' }[approvalMode(s)], id: 'autoreview' })}</div>
-    <div class="group">${row('Modell-Anbieter', { value: S.st.provider?.configured ? 'Eingerichtet' : 'Nicht eingerichtet', id: 'provider-go' })}</div>
-    <div class="group">${row('Apps & Skills', { id: 'apps-go' })}${row('Computer-Ordner', { id: 'computer-go' })}${row('Vorlagen', { id: 'tpl' })}</div>
-    <div class="group">${row('Nutzung', { id: 'usage' })}${row('Benachrichtigungen', { id: 'notifications' })}${row('Geräte', { id: 'devices' })}${row('Gedächtnis importieren', { id: 'import' })}${row('Einführung wiederholen', { id: 'intro-go' })}${row('Tastenkürzel', { id: 'shortcuts' })}</div>
-    <div class="group">${row('Konto & Login', { value: S.st.account?.configured ? 'Supabase' : 'Nur Passwort', id: 'account-go' })}${row('Updates', { value: S.st.update?.available ? 'Verfügbar' : S.st.update?.configured ? 'Aktuell' : 'Nicht eingerichtet', id: 'updates-go' })}${row('Über Open Bot', { id: 'about' })}</div><div style="height:40px"></div>`;
+  $('#pBody', el).innerHTML = `<div class="group">${SETTINGS_FOLDERS.map((f) => `<button class="gr folder" data-folder="${f.id}"><span class="fico" aria-hidden="true">${f.icon}</span><span class="l">${f.title}<small>${f.sub()}</small></span><span class="chev">›</span></button>`).join('')}</div><div style="height:40px"></div>`;
+  $('#pBody', el).addEventListener('click', (e) => {
+    const f = e.target.closest('[data-folder]');
+    if (f) go(`/settings/f/${f.dataset.folder}`);
+  });
+  return el;
+});
+
+R(/^\/settings\/f\/(\w+)$/, async (m) => {
+  const f = SETTINGS_FOLDERS.find((x) => x.id === m[1]);
+  const el = page(f ? f.title : 'Einstellungen', '');
+  if (!f) return el;
+  const rows = settingsRows();
+  $('#pBody', el).innerHTML = `<div class="group">${f.items.map((k) => rows[k]).join('')}</div><div style="height:40px"></div>`;
   $('#pBody', el).addEventListener('click', (e) => {
     const r = e.target.closest('[data-id]');
-    if (!r) return;
-    const id = r.dataset.id;
-    if (id === 'intro-go') import('./intro.js').then((m) => m.startIntro());
-    else if (id === 'provider-go') go('/provider');
-    else if (id === 'updates-go') go('/updates');
-    else if (id === 'account-go') go('/account');
-    else if (id === 'apps-go') go('/apps');
-    else if (id === 'computer-go') go('/computer');
-    else if (id === 'tpl') openMarketplace();
-    else go(`/settings/${id}`);
+    if (r) settingsGo(r.dataset.id);
   });
   return el;
 });

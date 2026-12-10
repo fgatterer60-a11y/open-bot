@@ -133,6 +133,7 @@ const RULES = [
   [/^Abstand zwischen Läufen: mindestens (\d+) Minuten$/, (m, n) => `Time between runs: at least ${n} minutes`],
   [/^Limit erreicht(?: – wieder ab (.+) Uhr)?\. Dein Modell-Anbieter nimmt gerade keine weiteren Anfragen an \(Tarif oder Guthaben prüfen\)\.$/, (m, t) => `Limit reached${t ? ` – back at ${t}` : ''}. Your model provider is not accepting more requests right now (check plan or credit).`],
   [/^Alles klar, (.+)$/, 'All set, $1'],
+  [/^🎉 Los, (.+)!$/, '🎉 Let’s go, $1!'],
   [/^Das hat nicht geklappt: (.*)$/, "That didn't work: $1"],
   [/^Die Datendatei war beschädigt\. Open Bot hat eine Sicherung angelegt \((.+)\) und neu begonnen\.$/, 'The data file was damaged. Open Bot saved a backup ($1) and started fresh.'],
   [/^Auf dem Server ist etwas schiefgelaufen \(Fehler-Nr\. (\w+)\)\. Versuch es noch einmal; die Einzelheiten stehen im Server-Protokoll\.$/, 'Something went wrong on the server (error no. $1). Try again; the details are in the server log.'],

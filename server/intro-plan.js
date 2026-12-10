@@ -39,3 +39,37 @@ export function introPlan(uses, tpls, lang = 'de') {
   for (const g of groups) g.members = g.botIds.map((id) => info(id)?.name).filter(Boolean);
   return { bots, groups };
 }
+
+// Antworten aus der Einführung als kurze Angaben über den Nutzer (Schlüssel -> [Deutsch, Englisch]).
+export const ROLES = {
+  student: ['Studium', 'studying'],
+  work: ['Job', 'employed'],
+  dev: ['Entwicklung', 'software development'],
+  self: ['selbstständig', 'self-employed'],
+  creative: ['kreative Arbeit', 'creative work'],
+  home: ['Zuhause und Familie', 'home and family'],
+};
+export const LIKES = {
+  sport: ['Sport', 'sports'],
+  music: ['Musik', 'music'],
+  games: ['Gaming', 'gaming'],
+  cooking: ['Kochen', 'cooking'],
+  travel: ['Reisen', 'travel'],
+  reading: ['Lesen', 'reading'],
+  money: ['Finanzen', 'personal finance'],
+  health: ['Gesundheit', 'health and wellbeing'],
+  tech: ['Technik', 'technology'],
+  photo: ['Foto und Film', 'photo and film'],
+};
+const pickKeys = (list, dict) => [...new Set(Array.isArray(list) ? list : [])].filter((k) => dict[k]);
+/** @returns {string[]} Sätze für „Was alle Bots über den Nutzer wissen“ */
+export function introFacts(d, lang = 'de') {
+  const en = lang === 'en';
+  const i = en ? 1 : 0;
+  const roles = pickKeys(d.roles, ROLES).map((k) => ROLES[k][i]);
+  const likes = pickKeys(d.likes, LIKES).map((k) => LIKES[k][i]);
+  const out = [];
+  if (roles.length) out.push(en ? `The user's daily life: ${roles.join(', ')}.` : `Alltag des Nutzers: ${roles.join(', ')}.`);
+  if (likes.length) out.push(en ? `The user is interested in: ${likes.join(', ')}.` : `Der Nutzer interessiert sich für: ${likes.join(', ')}.`);
+  return out;
+}

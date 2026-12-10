@@ -293,12 +293,12 @@ test('Die Anmeldeseite lädt alle ihre Skripte ohne Anmeldung (sonst wäre sie t
 test('Einführung: merkt sich die Antworten, legt gewählte Bots an, startet die Leitung und erscheint nur einmal', async () => {
   const before = (await api('/api/state')).data;
   assert.equal(before.introDone, false);
-  const r = await api('/api/intro', { method: 'POST', body: { name: 'Mia', about: 'Ich studiere Medizin.', uses: ['planning', 'unbekannt'], tone: { address: 'sie', style: 'formal', length: 'long' } } });
+  const r = await api('/api/intro', { method: 'POST', body: { name: 'Mia', about: 'Ich studiere Medizin.', uses: ['planning', 'unbekannt'], roles: ['student', 'quatsch'], likes: ['music'], tone: { address: 'sie', style: 'formal', length: 'long' } } });
   assert.equal(r.status, 200);
   assert.ok(r.data.chatId, 'Chat der Leitung');
   const st = (await api('/api/state')).data;
   assert.equal(st.introDone, true);
-  assert.ok(st.aboutCount >= 5, 'Name, Über mich, Nutzung und drei Tonangaben sind gemerkt');
+  assert.ok(st.aboutCount >= 7, 'Name, Über mich, Nutzung, Alltag, Interessen und drei Tonangaben sind gemerkt');
   assert.ok(st.bots.some((b) => /^Plan/.test(b.name)), 'gewählter Bereich hat seinen Bot');
   assert.ok(!st.bots.some((b) => /unbekannt/i.test(b.name)), 'unbekannte Auswahl wird ignoriert');
   const again = await api('/api/intro', { method: 'POST', body: { name: 'Zweitversuch' } });
