@@ -3,7 +3,7 @@ import { $, $$, h, esc, ic, menu, sheet, toast, promptDlg, confirmDlg, longPress
 import { S, api, go, bots, botById, chats, chatById, avatar, chatAvatar, refresh, onChange, setHome, routes, wide } from './core.js';
 import { glassify } from './glass.js';
 import { glassClone } from './glass-wk.js';
-import { blob, SHAPES, COLORS, COLOR_NAMES, SHAPE_NAMES } from './chars.js';
+import { blob, art, SHAPES, COLORS, COLOR_NAMES, SHAPE_NAMES } from './chars.js';
 
 let showHidden = false;
 let homeEl;
@@ -42,10 +42,10 @@ export function buildHome() {
 export function plusMenu() {
   menu(
     [
-      { icon: ic.plus, tint: '#2f80ff', label: 'Neuer Bot', sub: 'Ein eigener Helfer mit klarer Aufgabe', fn: () => openNewBot() },
-      { icon: ic.users, tint: '#ff2d92', label: 'Neuer Gruppenchat', sub: 'Mehrere Bots arbeiten zusammen', fn: () => openNewGroup() },
-      { icon: ic.app, tint: '#ff9f0a', label: 'Bot aus Vorlage …', sub: 'Fertige Rollen zum Loslegen', fn: openMarketplace },
-      { icon: ic.share, tint: '#34c759', label: 'Bot importieren …', sub: 'Aus Datei oder Link', fn: openImport },
+      { icon: art('bot'), tint: '#2f80ff', label: 'Neuer Bot', sub: 'Ein eigener Helfer mit klarer Aufgabe', fn: () => openNewBot() },
+      { icon: art('group'), tint: '#ff2d92', label: 'Neuer Gruppenchat', sub: 'Mehrere Bots arbeiten zusammen', fn: () => openNewGroup() },
+      { icon: art('template'), tint: '#ff9f0a', label: 'Bot aus Vorlage …', sub: 'Fertige Rollen zum Loslegen', fn: openMarketplace },
+      { icon: art('import'), tint: '#34c759', label: 'Bot importieren …', sub: 'Aus Datei oder Link', fn: openImport },
     ],
     'Neu'
   );

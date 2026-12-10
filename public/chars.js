@@ -52,3 +52,24 @@ export function stack(bots, size = 44) {
   const pos = [[0, 0], [size - s, size - s], [size - s, 0]];
   return `<span class="stack" style="--w:${size}px">${list.map((b, i) => `<span class="st" style="left:${pos[i][0]}px;top:${pos[i][1]}px">${blob(b.shape, b.color, { size: s })}</span>`).join('')}</span>`;
 }
+
+// ---------- Aktions-Bilder (Menü „Neu“ u. a.): aus denselben Figuren gebaut, jedes erzählt seine Aktion ----------
+const EYES = '<rect x="33" y="35" width="10" height="23" rx="5" transform="rotate(-18 38 46)"/><rect x="58" y="33" width="10" height="23" rx="5" transform="rotate(-18 63 44)"/>';
+/** Eine Figur als Teil einer größeren Zeichnung: Mitte (x, y), Maßstab s auf der 100er-Fläche. */
+function mini(shape, color, x, y, s) {
+  const col = COLORS[color];
+  return `<g transform="translate(${x} ${y}) scale(${s}) translate(-50 -50)"><g fill="${col}" stroke="${col}">${BODY[shape]}</g><g fill="#fff">${EYES}</g></g>`;
+}
+const ART = {
+  // Neuer Bot: eine Figur mit einem Plus-Abzeichen
+  bot: () => `${mini('circle', 'blue', 45, 56, 0.82)}<circle cx="80" cy="21" r="18" fill="${COLORS.orange}"/><rect x="71" y="18" width="18" height="6.4" rx="3.2" fill="#fff"/><rect x="76.8" y="12.2" width="6.4" height="18" rx="3.2" fill="#fff"/>`,
+  // Neuer Gruppenchat: drei Figuren dicht beieinander
+  group: () => `${mini('circle', 'blue', 30, 42, 0.56)}${mini('heart', 'pink', 71, 38, 0.54)}${mini('squircle', 'orange', 50, 72, 0.6)}`,
+  // Bot aus Vorlage: ein Raster aus vier Figuren zum Aussuchen
+  template: () => `${mini('circle', 'blue', 27, 27, 0.44)}${mini('heart', 'pink', 73, 27, 0.44)}${mini('star', 'orange', 27, 73, 0.44)}${mini('hex', 'teal', 73, 73, 0.44)}`,
+  // Bot importieren: eine Figur schaut aus einem Paket, Pfeil nach unten
+  import: () => `${mini('circle', 'green', 50, 38, 0.52)}<rect x="12" y="52" width="76" height="40" rx="11" fill="${COLORS.coral}"/><path d="M39 66 L50 77 L61 66" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+};
+export function art(kind, size = 38) {
+  return `<svg class="art" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">${(ART[kind] || ART.bot)()}</svg>`;
+}
