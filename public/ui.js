@@ -184,7 +184,7 @@ export function sheet(html, { onClose, wide } = {}) {
   return sh;
 }
 export function menu(items, title) {
-  const sh = sheet(`${title ? `<h2>${esc(title)}</h2>` : ''}${items.filter(Boolean).map((it, i) => `<button class="menu-item ${it.red ? 'red' : ''}" data-i="${i}">${it.icon || ''}<span>${esc(it.label)}</span></button>`).join('')}`);
+  const sh = sheet(`${title ? `<h2>${esc(title)}</h2>` : ''}${items.filter(Boolean).map((it, i) => `<button class="menu-item ${it.red ? 'red' : ''} ${it.tint ? 'tinted' : ''}" data-i="${i}"${it.tint ? ` style="--c:${it.tint}"` : ''}>${it.tint ? `<i class="mi-ico">${it.icon || ''}</i>` : it.icon || ''}<span>${esc(it.label)}${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</span></button>`).join('')}`);
   const list = items.filter(Boolean);
   sh.addEventListener('click', (e) => {
     const b = e.target.closest('.menu-item');

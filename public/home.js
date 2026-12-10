@@ -42,10 +42,10 @@ export function buildHome() {
 export function plusMenu() {
   menu(
     [
-      { icon: ic.plus, label: 'Neuer Bot', fn: () => openNewBot() },
-      { icon: ic.users, label: 'Neuer Gruppenchat', fn: () => openNewGroup() },
-      { icon: ic.app, label: 'Bot aus Vorlage …', fn: openMarketplace },
-      { icon: ic.share, label: 'Bot importieren …', fn: openImport },
+      { icon: ic.plus, tint: '#2f80ff', label: 'Neuer Bot', sub: 'Ein eigener Helfer mit klarer Aufgabe', fn: () => openNewBot() },
+      { icon: ic.users, tint: '#ff2d92', label: 'Neuer Gruppenchat', sub: 'Mehrere Bots arbeiten zusammen', fn: () => openNewGroup() },
+      { icon: ic.app, tint: '#ff9f0a', label: 'Bot aus Vorlage …', sub: 'Fertige Rollen zum Loslegen', fn: openMarketplace },
+      { icon: ic.share, tint: '#34c759', label: 'Bot importieren …', sub: 'Aus Datei oder Link', fn: openImport },
     ],
     'Neu'
   );

@@ -865,4 +865,8 @@ export const EN = {
   "Liken": "Like",
   "Entliken": "Unlike",
   "Like entfernen": "Remove like",
+  "Ein eigener Helfer mit klarer Aufgabe": "A helper of your own with a clear job",
+  "Mehrere Bots arbeiten zusammen": "Several bots working together",
+  "Fertige Rollen zum Loslegen": "Ready-made roles to start with",
+  "Aus Datei oder Link": "From a file or link",
 };
