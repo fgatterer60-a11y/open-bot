@@ -1,5 +1,6 @@
 /* Crew – Design: weiße Flächen, graue Sprechblasen, schwarze Pillen, flache Blob-Figuren. Mobil zuerst. */
 :root {
+  --sep: rgba(0, 0, 0, 0.09);
   --bg: #ffffff;
   --bg2: #f6f6f6;
   --surface: #ffffff;
@@ -26,6 +27,7 @@
   color-scheme: light;
 }
 :root[data-theme='dark'] {
+  --sep: rgba(255, 255, 255, 0.2);
   --blue: #2f80ff;
   --bg: #0b0b0c;
   --bg2: #111112;
@@ -45,6 +47,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']):not([data-theme='dark']) {
+    --sep: rgba(255, 255, 255, 0.2);
     --blue: #2f80ff;
     --bg: #0b0b0c; --bg2: #111112; --surface: #1a1a1c; --bubble: #232326; --text: #f3f3f4; --muted: #8d8d93; --line: #262629;
     --fill: #1f1f22; --fill2: #2b2b2f; --ink: #f3f3f4; --on-ink: #0b0b0c; --accent: #3a3a3f;
@@ -373,7 +376,7 @@ kbd { font-family: ui-monospace, Menlo, monospace; background: var(--fill2); bor
 .dref svg { width: 22px; height: 22px; }
 .dref.busy svg { animation: spin 0.9s linear infinite; }
 .chips { margin-top: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.chip { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px; padding: 10px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.14); color: inherit; text-align: left; }
+.chip { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px; padding: 10px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.2); color: inherit; text-align: left; }
 :root[data-theme='dark'] .chip { background: rgba(255, 255, 255, 0.07); }
 .chip b { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .chip span { font-size: 13px; opacity: 0.85; }
@@ -469,3 +472,9 @@ kbd { font-family: ui-monospace, Menlo, monospace; background: var(--fill2); bor
 
 /* Treffer-Fläche für kleine Symbol-Knöpfe in Listen (Apple: mind. 28 pt) */
 .gr button[data-rm] { min-width: 36px; min-height: 36px; display: grid; place-items: center; margin: -9px; }
+
+/* Hauchdünne Trennlinie zwischen den Chats der Startseite (beginnt beim Text, nicht am Rand) */
+#hList > .row[data-id] + .row[data-id]::before, #hList > .row[data-id] + .team::before, #hList > .team + .row[data-id]::before, #hList > .team + .team::before {
+  content: ''; position: absolute; top: 0; left: calc(var(--sal) + 86px); right: var(--sar); height: 1px; background: var(--sep); pointer-events: none;
+}
+#hList > .team { position: relative; }
