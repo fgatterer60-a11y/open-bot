@@ -90,13 +90,13 @@ export async function buildChat(chatId) {
 
   function senderHtml(m) {
     const b = botById(m.botId);
-    return b ? `<div class="who">${avatar(b, 20)}<span>${esc(b.name)}</span></div>` : '';
+    return b ? `<div class="who">${avatar(b, 20)}<span>${esc(b.name)}</span>${m.speaker ? '<span class="sp">Sprecher</span>' : ''}</div>` : '';
   }
 
   function nodeHtml(m, prev) {
     let out = '';
     if (!prev || m.at - prev.at > 3600e3 || new Date(m.at).toDateString() !== new Date(prev.at).toDateString()) out += `<div class="cap" data-cap="${m.id}">${dayLabel(m.at)}</div>`;
-    const sameWho = prev && prev.botId === m.botId && prev.role === m.role && !['system', 'handoff'].includes(prev.kind) && m.at - prev.at < 600e3;
+    const sameWho = prev && prev.botId === m.botId && prev.role === m.role && !['system', 'handoff'].includes(prev.kind) && !m.speaker && !prev.speaker && m.at - prev.at < 600e3;
     const who = isGroup && m.role === 'bot' && !sameWho && m.kind !== 'handoff' ? senderHtml(m) : '';
     return out + `<div class="node" data-id="${m.id}">${inner(m, who)}</div>`;
   }
@@ -214,7 +214,7 @@ export async function buildChat(chatId) {
     if (!n) return;
     const list = msgs();
     const i = list.findIndex((x) => x.id === m.id);
-    const who = isGroup && m.role === 'bot' && m.kind !== 'handoff' && !(list[i - 1] && list[i - 1].botId === m.botId && list[i - 1].role === m.role && m.at - list[i - 1].at < 600e3) ? senderHtml(m) : '';
+    const who = isGroup && m.role === 'bot' && m.kind !== 'handoff' && !(list[i - 1] && list[i - 1].botId === m.botId && list[i - 1].role === m.role && !m.speaker && !list[i - 1].speaker && m.at - list[i - 1].at < 600e3) ? senderHtml(m) : '';
     n.innerHTML = inner(m, who);
     if (m.kind === 'text' && m.role === 'bot' && !m.streaming) syncTyping();
   }

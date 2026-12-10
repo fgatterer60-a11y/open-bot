@@ -233,3 +233,29 @@ test('Gruppe: sofort eine Statusmeldung, abschaltbar', async () => {
   assert.equal(after, before, 'abgeschaltet: keine weitere Statusmeldung');
   await api('/api/settings', { method: 'PATCH', body: { groupAck: true } });
 });
+
+test('Neue Nachricht während das Team arbeitet: Arbeit läuft weiter, Sprecher antwortet, Bot meldet sich', async () => {
+  const bots = (await api('/api/state')).data.bots;
+  const id = (n) => bots.find((b) => b.name === n).id;
+  const L = id('Leitung'), R = id('Recherche'), T = id('Texter');
+  const g = (await api('/api/groups', { method: 'POST', body: { name: 'Busy', botIds: [L, R, T], leadId: L } })).data;
+  await api(`/api/chats/${g.id}/messages`, { method: 'POST', body: { text: '@Leitung Steckbrief über Wien bitte' } });
+  let seen = false;
+  for (let i = 0; i < 60 && !seen; i++) {
+    await sleep(200);
+    const c = (await api('/api/state')).data.chats.find((x) => x.id === g.id);
+    seen = c.working.includes(R) && !c.working.includes(L);
+  }
+  assert.ok(seen, 'Recherche arbeitet (Übergabe)');
+  await api(`/api/chats/${g.id}/messages`, { method: 'POST', body: { text: '@Leitung wie ist der Stand?' } });
+  await sleep(14000);
+  const msgs = (await api(`/api/chats/${g.id}/messages`)).data.messages;
+  const texts = msgs.filter((m) => m.kind === 'text' && m.role === 'bot' && !m.speaker);
+  assert.ok(texts.some((m) => m.botId === R && /Fakten/.test(m.text)), 'Recherche wurde nicht abgebrochen');
+  assert.ok(texts.some((m) => m.botId === T && /Steckbrief/.test(m.text)), 'die offene Übergabe an Texter lief weiter');
+  const sp = msgs.filter((m) => m.speaker);
+  assert.equal(sp.length, 1, 'genau eine Sprecher-Antwort');
+  assert.equal(sp[0].botId, L, 'die Leitung spricht');
+  assert.ok(!/@/.test(sp[0].text));
+  assert.ok(msgs.some((m) => m.kind === 'system' && /ist jetzt dran|is up now/.test(m.text)), 'der wartende Bot meldet sich, wenn er dran ist');
+});

@@ -478,3 +478,5 @@ kbd { font-family: ui-monospace, Menlo, monospace; background: var(--fill2); bor
   content: ''; position: absolute; top: 0; left: calc(var(--sal) + 86px); right: var(--sar); height: 1px; background: var(--sep); pointer-events: none;
 }
 #hList > .team { position: relative; }
+
+.who .sp { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 0 6px; margin-left: 6px; line-height: 16px; }

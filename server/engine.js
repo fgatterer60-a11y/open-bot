@@ -301,7 +301,7 @@ export function createEngine({ store, push, root, dataDir, computerDir, port, br
     }
     const lines = [];
     for (const m of arr.slice(start)) {
-      if (m.streaming || m.botId === b.id && m.role === 'bot' && m.kind === 'text') continue;
+      if (m.streaming || m.speaker || m.botId === b.id && m.role === 'bot' && m.kind === 'text') continue;
       if (m.role === 'user') lines.push(`[Nutzer]: ${clip(m.text || '', 4000)}${m.files?.length ? ` (Anhänge: ${m.files.map((f) => f.path).join(', ')})` : ''}`);
       else if (m.role === 'bot' && m.kind === 'text') lines.push(`[${bot(m.botId)?.name || '?'}]: ${clip(m.text || '', 4000)}`);
       else if (m.kind === 'handoff') lines.push(`[Übergabe ${bot(m.fromBotId)?.name || '?'} → ${bot(m.toBotId)?.name || '?'}]: ${clip(m.text || '', 3000)}`);
@@ -336,11 +336,11 @@ export function createEngine({ store, push, root, dataDir, computerDir, port, br
     job.id = uid(4);
     const q = queues.get(job.chatId) || [];
     if (job.source === 'user') {
-      // Direkte Nachrichten haben Vorrang vor Hintergrundarbeit und lenken die laufende um:
-      // ein laufender Hintergrund-Zug (Routine, Check-in, Übergabe) wird beendet, offene Übergaben verfallen.
+      // Direkte Nachrichten haben Vorrang vor Hintergrundarbeit. Die Arbeit des Teams (Übergaben) unterbricht eine neue
+      // Nachricht nicht: laufender Zug und offene Übergaben bleiben. Nur Routinen und Check-ins weichen.
       const act = active.get(job.chatId);
-      if (act && act.job.source !== 'user' && act.kill) act.kill();
-      for (let i = q.length - 1; i >= 0; i--) if (q[i].source === 'handoff') q.splice(i, 1);
+      if (act && act.job.source !== 'user' && act.job.source !== 'handoff' && act.kill) act.kill();
+      if (act || q.length) job.waited = true; // wartet hinter laufender Arbeit; der Bot meldet sich, wenn er dran ist
       const firstBg = q.findIndex((j) => j.source !== 'user');
       if (firstBg < 0) q.push(job);
       else q.splice(firstBg, 0, job);
@@ -356,7 +356,7 @@ export function createEngine({ store, push, root, dataDir, computerDir, port, br
       if (!q.length || active.has(chatId)) continue;
       const job = q.shift();
       globalActive++;
-      active.set(chatId, { job });
+      active.set(chatId, { job, startedAt: Date.now() });
       emitChat(db.chats[chatId]);
       executeTurn(job)
         .catch((e) => console.error('[engine] Zug-Fehler', e))
@@ -392,6 +392,9 @@ export function createEngine({ store, push, root, dataDir, computerDir, port, br
     const b = bot(job.botId);
     if (!chat || !b) return;
     const isGroup = chat.type === 'group';
+    if (isGroup && job.waited && job.source === 'user' && db.settings.groupAck !== false) {
+      post(chat.id, { role: 'system', kind: 'system', text: db.settings.language === 'en' ? `${b.name} is up now.` : `${b.name} ist jetzt dran.` });
+    }
     const token = crypto.randomBytes(16).toString('hex');
     const runId = uid(4);
     runs.set(token, { chatId: chat.id, botId: b.id, hops: job.hops || 0, source: job.source, jobId: job.id });
@@ -650,12 +653,16 @@ export function createEngine({ store, push, root, dataDir, computerDir, port, br
     if (!targets.length) {
       if (db.settings.groupAck !== false) {
         acked = true;
-        ackGroup(chat, text, [], wasBusy);
+        if (wasBusy) speakGroup(chat, text);
+        else ackGroup(chat, text, [], false);
       }
       targets = await routeGroup(chat, text);
     }
     for (const id of targets) enqueue({ chatId, botId: id, source: 'user', hops: 0, prompt: '', note: targets.length > 1 ? `Der Nutzer hat mehrere angesprochen (${targets.map((t) => bot(t).name).join(', ')}). Mach nur deinen Teil.` : '' });
-    if (db.settings.groupAck !== false && !acked) ackGroup(chat, text, targets, wasBusy);
+    if (db.settings.groupAck !== false && !acked) {
+      if (wasBusy) speakGroup(chat, text);
+      else ackGroup(chat, text, targets, false);
+    }
     return msg;
   }
 
@@ -693,6 +700,47 @@ export function createEngine({ store, push, root, dataDir, computerDir, port, br
     }
     if (!db.chats[chat.id]) return;
     post(chat.id, { role: 'system', kind: 'system', text: line || fallback });
+  }
+
+  // Sprecher: Schreibt der Nutzer, während das Team arbeitet, unterbricht das nichts. Die Nachricht kommt ins Team
+  // (der nächste Bot liest sie), und ein schneller Lauf antwortet sofort im Namen des Teams, was der Stand ist.
+  async function speakGroup(chat, text) {
+    const en = db.settings.language === 'en';
+    const act = active.get(chat.id);
+    const working = act ? bot(act.job.botId) : null;
+    const secs = act?.startedAt ? Math.round((Date.now() - act.startedAt) / 1000) : 0;
+    const waiting = [...new Set((queues.get(chat.id) || []).map((j) => bot(j.botId)?.name).filter(Boolean))];
+    const lead = (chat.leadId && chat.botIds.includes(chat.leadId) ? bot(chat.leadId) : null) || bot(chat.botIds[0]);
+    const recent = store
+      .messages(chat.id)
+      .filter((m) => !m.streaming && !m.speaker && (m.role === 'user' || (m.role === 'bot' && m.kind === 'text') || m.kind === 'handoff'))
+      .slice(-9, -1)
+      .map((m) => (m.role === 'user' ? `[Nutzer]: ${clip(m.text || '', 300)}` : m.kind === 'handoff' ? `[Übergabe ${bot(m.fromBotId)?.name || '?'} → ${bot(m.toBotId)?.name || '?'}]: ${clip(m.text || '', 200)}` : `[${bot(m.botId)?.name || '?'}]: ${clip(plain(m.text || ''), 300)}`))
+      .join('\n');
+    const fallback = en
+      ? `${working?.name || 'The team'} is still working. Your message is passed on and will be read next – nothing to do for you.`
+      : `${working?.name || 'Das Team'} arbeitet noch. Deine Nachricht ist weitergegeben und wird als Nächstes gelesen – du musst nichts tun.`;
+    let line = '';
+    const mcp = path.join(TMP, `speak-${uid(3)}.json`);
+    try {
+      fs.writeFileSync(mcp, '{"mcpServers":{}}');
+      const prompt =
+        `Du bist der Sprecher eines Bot-Teams (${chat.botIds.map((i) => bot(i)?.name).filter(Boolean).join(', ')}). Das Team arbeitet gerade; der Nutzer hat in der Zwischenzeit geschrieben. Du unterbrichst die Arbeit nicht, du arbeitest nicht selbst und erfindest nichts.\n` +
+        `Stand: ${working ? `${working.name} (${clip(working.job || working.label || '', 120)}) arbeitet seit etwa ${secs} Sekunden` : 'gerade arbeitet niemand'}. Danach dran: ${waiting.join(', ') || 'niemand'}.\n` +
+        `Letzte Nachrichten:\n${recent || '(keine)'}\n\nNachricht des Nutzers: „${clip(text, 800)}“\n\n` +
+        `Antworte in höchstens 3 kurzen Sätzen: Beantworte, was du aus dem Stand sicher weißt (wer arbeitet woran, was als Nächstes kommt). Sage, dass die Nachricht ans Team weitergegeben ist und der nächste Bot sie liest. Der Nutzer muss nichts tun. ` +
+        `Antworte in der Sprache der Nutzernachricht (im Zweifel ${en ? 'Englisch' : 'Deutsch'}). Kein Markdown, keine @-Erwähnungen, keine Anführungszeichen um die ganze Antwort.`;
+      const { promise } = runAgent({ prompt, model: 'haiku', cwd: COMPUTER, sessionId: crypto.randomUUID(), resume: false, mcpConfigPath: mcp, tools: [], noPersist: true, timeoutMs: 30000 });
+      const r = await promise;
+      db.usage.push({ at: Date.now(), botId: null, chatId: chat.id, source: 'ack', cost: r.cost || 0, inTok: r.inTok || 0, outTok: r.outTok || 0, model: 'haiku' });
+      if (r.ok && r.text) line = clip(plain(r.text).replace(/@/g, '').replace(/^["„“]+|["“”]+$/g, '').replace(/[ \t]+/g, ' ').trim(), 500);
+    } catch {
+      /* fester Satz */
+    } finally {
+      fs.rmSync(mcp, { force: true });
+    }
+    if (!db.chats[chat.id] || !lead) return;
+    post(chat.id, { role: 'bot', kind: 'text', botId: lead.id, text: line || fallback, speaker: true, source: 'speaker' });
   }
 
   // Wer antwortet in der Gruppe, wenn niemand erwähnt wurde? Ein kurzer Router-Lauf mit dem kleinen Modell.

@@ -1,6 +1,8 @@
 // Deutsch → Englisch. Schlüssel sind die exakten deutschen Texte aus der App.
 // Namen von Bots (Leitung, Recherche …) stehen bewusst NICHT hier – sie sind Nutzerdaten.
 export const EN = {
+  'Sobald du in einer Gruppe schreibst, meldet ein schnelles Modell kurz, dass das Team jetzt arbeitet und du nichts tun musst. Schreibst du, während das Team arbeitet, antwortet ein Sprecher sofort mit dem Stand – ohne die Arbeit zu unterbrechen. Kostet einen winzigen Haiku-Lauf.': 'As soon as you write in a group, a fast model briefly says the team is working and you do not need to do anything. If you write while the team is working, a spokesperson answers right away with the status – without interrupting the work. Costs a tiny Haiku run.',
+  'Sprecher': 'Spokesperson',
   'Anon-Schlüssel (public) – gespeichert, leer lassen zum Behalten': 'Anon key (public) – saved, leave empty to keep',
   'Konto & Login': 'Account & sign-in',
   'Nur Passwort': 'Password only',
@@ -74,7 +76,6 @@ export const EN = {
   'Profil & Routinen': 'Profile & routines',
   'Gruppenchats': 'Group chats',
   'Sofort-Statusmeldung': 'Instant status message',
-  'Sobald du in einer Gruppe schreibst, meldet ein schnelles Modell kurz, dass das Team jetzt arbeitet und du nichts tun musst. Kostet einen winzigen Haiku-Lauf.': 'As soon as you write in a group, a fast model briefly says that the team is working and you have nothing to do. Costs one tiny Haiku run.',
   'Statusmeldungen': 'Status messages',
   'Der Verlauf beginnt von vorn. Gedächtnis, Dateien, Routinen und Einstellungen bleiben erhalten.': 'The history starts over. Memory, files, routines and settings are kept.',
   'Diktieren wird von diesem Browser nicht unterstützt': 'Dictation is not supported by this browser',

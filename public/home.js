@@ -6,7 +6,6 @@ import { glassClone } from './glass-wk.js';
 import { blob, SHAPES, COLORS, COLOR_NAMES, SHAPE_NAMES } from './chars.js';
 
 let showHidden = false;
-const openTeams = new Set(JSON.parse(localStorage.getItem('crew-teams-open') || '[]'));
 let homeEl;
 export function buildHome() {
   homeEl = h(`<div class="screen under" id="home">
@@ -73,9 +72,8 @@ function rowHtml(c) {
     <span class="rt"><span>${shortTime(c.lastAt)}</span></span></button>`;
 }
 
-// Ein Team zeigt seinen Namen groß; ein Pfeil blendet die Einzelchats der Mitglieder (nur zum Ansehen) darunter ein.
+// Ein Team ist ein einziger Chat: der Name steht groß, die Mitglieder arbeiten alle darin.
 function teamRowHtml(c, members) {
-  const open = openTeams.has(c.id);
   const working = c.working.length > 0;
   let pv = esc(c.lastText || `${c.botIds.length} Bots`);
   let cls = '';
@@ -88,11 +86,10 @@ function teamRowHtml(c, members) {
     cls = 'work';
   }
   const dot = c.attention ? '<i class="dot attn"></i>' : c.unread ? '<i class="dot"></i>' : '';
-  const sub = open ? members.map((m) => `<button class="row sub" data-id="${m.id}"><span class="av">${chatAvatar(m, 38, { working: m.working.length > 0 })}</span><span class="mid"><span class="nm"><span class="t">${esc(m.name)}</span>${m.label ? `<span class="lab">${esc(m.label)}</span>` : ''}</span></span></button>`).join('') : '';
   return `<div class="team"><button class="row trow" data-id="${c.id}"><span class="av">${chatAvatar(c, 56, { working })}${dot}</span>
     <span class="mid"><span class="nm"><span class="t tname">${esc(c.name)}</span></span><span class="pv ${cls}" style="display:block">${pv}</span></span>
     <span class="rt"><span>${shortTime(c.lastAt)}</span></span></button>
-    <button class="tgl" data-team="${c.id}" aria-expanded="${open}"><span class="chev ${open ? 'up' : ''}">${ic.chev}</span><span>${open ? 'Einzelchats verbergen' : `Einzelchats anzeigen (${members.length})`}</span></button>${sub}</div>`;
+    </div>`;
 }
 
 // Obere Reihe: die wichtigsten Bots (primärer Bot und angepinnte) als große Avatare.
@@ -146,14 +143,6 @@ export function render() {
     $$('.row[data-id], .sitem[data-id]', list).forEach((r) => {
       r.onclick = () => go(`/c/${r.dataset.id}`);
       longPress(r, () => rowMenu(chatById(r.dataset.id)));
-    });
-    $$('.tgl[data-team]', list).forEach((t) => {
-      t.onclick = () => {
-        const id = t.dataset.team;
-        openTeams.has(id) ? openTeams.delete(id) : openTeams.add(id);
-        localStorage.setItem('crew-teams-open', JSON.stringify([...openTeams]));
-        render();
-      };
     });
   }
   scroller.scrollTop = keep;
