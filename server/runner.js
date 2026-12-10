@@ -77,7 +77,7 @@ export function runAgent(o) {
   const promise = (async () => {
     const result = (extra) => ({ ok: false, stopped: killed, text: '', error: '', errorKind: '', limited: false, resetsAt: null, cost: 0, inTok: 0, outTok: 0, sessionId: o.sessionId, resumeFailed: false, durationMs: Date.now() - started, ...extra });
     const cfg = provider?.get();
-    if (!provider?.configured()) return result({ error: 'Kein Modell-Anbieter eingerichtet. Öffne Einstellungen › Modell-Anbieter und trage Adresse und Modell ein.' });
+    if (!provider?.configured()) return result({ error: 'Kein Modell-Anbieter eingerichtet. Öffne Einstellungen › Modell-Anbieter und trage Adresse und Modell ein.', errorKind: 'setup' });
     const model = provider.modelFor(o.model);
     const timer = setTimeout(() => {
       timedOut = true;

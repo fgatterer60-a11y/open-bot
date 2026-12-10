@@ -254,6 +254,7 @@ svg { display: block; }
 .dialog h3 { margin: 0 0 6px; font-size: 18px; } .dialog p { margin: 0 0 16px; color: var(--muted); font-size: 15px; }
 .dialog .btns { display: flex; flex-direction: column; gap: 8px; }
 .intro { position: fixed; inset: 0; z-index: 70; background: var(--bg); display: flex; flex-direction: column; padding: calc(var(--sat) + 10px) 0 calc(var(--sab) + 14px); animation: fade 0.2s both; }
+.intro button { touch-action: manipulation; }
 .intro-top { display: flex; align-items: center; justify-content: space-between; padding: 0 20px; min-height: 40px; }
 .intro-dots { display: flex; gap: 6px; }
 .intro-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--fill2); transition: background 0.2s, width 0.2s; }

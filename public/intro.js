@@ -35,6 +35,19 @@ export function startIntro() {
   let i = 0;
   const el = h(`<div class="intro" role="dialog" aria-modal="true"><div class="intro-top"><div class="intro-dots"></div><button class="intro-skip" id="inSkip">Überspringen</button></div><div class="intro-body" id="inBody"></div><div class="intro-foot"><button class="btn sec" id="inBack">Zurück</button><button class="btn" id="inNext">Weiter</button></div></div>`);
   document.body.append(el);
+  // iOS schiebt die Tastatur über die Seite, statt sie zu verkleinern: die Fußleiste mit „Weiter“ bliebe verdeckt.
+  const vv = window.visualViewport;
+  const fit = () => {
+    if (!el.isConnected) return vv?.removeEventListener('resize', fit);
+    el.style.height = `${vv.height}px`;
+    el.style.bottom = 'auto';
+    el.style.top = `${vv.offsetTop}px`;
+  };
+  if (vv) {
+    vv.addEventListener('resize', fit);
+    vv.addEventListener('scroll', fit);
+    fit();
+  }
   const body = $('#inBody', el);
   const next = $('#inNext', el);
   const back = $('#inBack', el);
