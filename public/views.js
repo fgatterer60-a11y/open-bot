@@ -568,12 +568,12 @@ const settingsRows = () => {
   };
 };
 const SETTINGS_FOLDERS = [
-  { id: 'look', icon: '🎨', title: 'Darstellung', sub: () => ({ system: 'System', light: 'Hell', dark: 'Dunkel' }[S.st.settings.appearance]), items: ['appearance', 'shortcuts'] },
-  { id: 'bots', icon: '🤖', title: 'Bots & Modell', sub: () => (S.st.provider?.configured ? 'Modell eingerichtet' : 'Modell fehlt noch'), items: ['provider', 'bot', 'autoreview', 'tpl'] },
-  { id: 'skills', icon: '🧩', title: 'Fähigkeiten', sub: () => 'Apps, Skills, Ordner', items: ['apps', 'computer'] },
-  { id: 'notify', icon: '🔔', title: 'Mitteilungen & Geräte', sub: () => 'Push, angemeldete Geräte', items: ['notifications', 'devices'] },
-  { id: 'account', icon: '🔐', title: 'Konto & Anmeldung', sub: () => (S.st.account?.configured ? 'Supabase' : 'Nur Passwort'), items: ['account'] },
-  { id: 'more', icon: '⚙️', title: 'Mehr', sub: () => 'Nutzung, Updates, Info', items: ['usage', 'import', 'intro', 'updates', 'about'] },
+  { id: 'look', icon: ['pebble', 'pink'], title: 'Darstellung', sub: () => ({ system: 'System', light: 'Hell', dark: 'Dunkel' }[S.st.settings.appearance]), items: ['appearance', 'shortcuts'] },
+  { id: 'bots', icon: ['circle', 'blue'], title: 'Bots & Modell', sub: () => (S.st.provider?.configured ? 'Modell eingerichtet' : 'Modell fehlt noch'), items: ['provider', 'bot', 'autoreview', 'tpl'] },
+  { id: 'skills', icon: ['clover', 'green'], title: 'Fähigkeiten', sub: () => 'Apps, Skills, Ordner', items: ['apps', 'computer'] },
+  { id: 'notify', icon: ['star', 'orange'], title: 'Mitteilungen & Geräte', sub: () => 'Push, angemeldete Geräte', items: ['notifications', 'devices'] },
+  { id: 'account', icon: ['squircle', 'teal'], title: 'Konto & Anmeldung', sub: () => (S.st.account?.configured ? 'Supabase' : 'Nur Passwort'), items: ['account'] },
+  { id: 'more', icon: ['hex', 'purple'], title: 'Mehr', sub: () => 'Nutzung, Updates, Info', items: ['usage', 'import', 'intro', 'updates', 'about'] },
 ];
 const settingsGo = (id) => {
   if (id === 'intro-go') import('./intro.js').then((m) => m.startIntro());
@@ -588,7 +588,7 @@ const settingsGo = (id) => {
 
 R(/^\/settings$/, async () => {
   const el = page('Einstellungen', '');
-  $('#pBody', el).innerHTML = `<div class="group">${SETTINGS_FOLDERS.map((f) => `<button class="gr folder" data-folder="${f.id}"><span class="fico" aria-hidden="true">${f.icon}</span><span class="l">${f.title}<small>${f.sub()}</small></span><span class="chev">›</span></button>`).join('')}</div><div style="height:40px"></div>`;
+  $('#pBody', el).innerHTML = `<div class="group">${SETTINGS_FOLDERS.map((f) => `<button class="gr folder" data-folder="${f.id}"><span class="fico">${blob(f.icon[0], f.icon[1], { size: 34 })}</span><span class="l">${f.title}<small>${f.sub()}</small></span><span class="chev">›</span></button>`).join('')}</div><div style="height:40px"></div>`;
   $('#pBody', el).addEventListener('click', (e) => {
     const f = e.target.closest('[data-folder]');
     if (f) go(`/settings/f/${f.dataset.folder}`);

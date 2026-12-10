@@ -35,7 +35,7 @@ export function introPlan(uses, tpls, lang = 'de') {
   // Mitglieder einer Gruppe bekommen auch ihren Einzelchat
   const ids = [...new Set([...single, ...groups.flatMap((g) => g.botIds)])];
   const info = (id) => tpls.bots.find((b) => b.id === id);
-  const bots = ids.map(info).filter(Boolean).map((b) => ({ id: b.id, name: b.name, label: b.label }));
+  const bots = ids.map(info).filter(Boolean).map((b) => ({ id: b.id, name: b.name, label: b.label, shape: b.shape, color: b.color }));
   for (const g of groups) g.members = g.botIds.map((id) => info(id)?.name).filter(Boolean);
   return { bots, groups };
 }
