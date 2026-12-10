@@ -536,26 +536,8 @@ kbd { font-family: ui-monospace, Menlo, monospace; background: var(--fill2); bor
 #home .home-head #hPlus svg { stroke: #fff; }
 #home .home-head #hPlus:active { background: #3a93f5; }
 
-/* Wischen auf Chat-Zeilen: rechts Anpinnen/Liken, links Löschen – runde Pillen mit Beschriftung darunter */
-.swipe { position: relative; overflow: hidden; --p: 0; }
-.swipe > .row { background: var(--bg); position: relative; z-index: 1; touch-action: pan-y; }
-.swipe > .row:active { background: var(--fill); }
-.swipe .sw { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; }
-.swipe .sw-l { left: 0; padding-left: 8px; }
-.swipe .sw-r { right: 0; padding-right: 8px; }
-.swipe .sw button { width: 74px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 12px; font-weight: 500; color: var(--muted); touch-action: manipulation; opacity: calc(0.25 + var(--p) * 0.75); transform: scale(calc(0.7 + var(--p) * 0.3)); transition: opacity 0.15s; }
-.swipe .sw .pill { width: 62px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: #fff; transition: background 0.18s, transform 0.18s cubic-bezier(0.3, 1.5, 0.5, 1); }
-.swipe .sw button:active .pill { transform: scale(0.92); }
-.swipe .sw .pill svg { width: 21px; height: 21px; stroke: #fff; }
-.swipe .sw-pin .pill { background: #ff9f0a; }
-.swipe .sw-like .pill { background: #ff2d92; }
-.swipe .sw-like.on .pill svg { fill: #fff; }
-.swipe .sw-del .pill { background: #f0584f; }
-.swipe .sw-del.sure .pill { background: #c8261c; width: 74px; }
-.swipe .sw-del.sure { color: #c8261c; font-weight: 650; }
 .row .nm i.liked { display: inline-grid; flex: none; }
 .row .nm i.liked svg { width: 14px; height: 14px; stroke: #ff2d92; fill: #ff2d92; }
-#hList > :is(.swipe, .team) + :is(.swipe, .team)::before { content: ''; position: absolute; top: 0; left: calc(var(--sal) + 86px); right: var(--sar); height: 1px; background: var(--sep); pointer-events: none; z-index: 2; }
 #hList > .team { position: relative; }
 
 /* Etwas Farbe durch die ganze App */
