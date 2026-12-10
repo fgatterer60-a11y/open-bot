@@ -147,9 +147,15 @@ export function render() {
   }
   scroller.scrollTop = keep;
   renderBanner();
-  const cur = location.hash.match(/^#\/c\/([\w-]+)/)?.[1];
-  $$('.row[data-id]', list).forEach((r) => r.classList.toggle('sel', r.dataset.id === cur));
+  markSel();
 }
+
+// Markierung der geöffneten Unterhaltung nur im breiten Layout (Liste neben dem Chat). Auf dem Handy gibt es sie nicht.
+function markSel() {
+  const cur = wide() ? location.hash.match(/^#\/c\/([\w-]+)/)?.[1] : null;
+  $$('#hList .row[data-id]').forEach((r) => r.classList.toggle('sel', !!cur && r.dataset.id === cur));
+}
+window.addEventListener('hashchange', markSel);
 
 function renderBanner() {
   const el = $('#hBanner', homeEl);
