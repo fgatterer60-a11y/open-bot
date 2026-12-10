@@ -50,8 +50,8 @@ export function shouldShowIntro() {
 export function startIntro() {
   const needModel = !S.st.provider?.configured;
   const de = S.st.settings.language !== 'en';
-  const steps = ['welcome', ...(needModel ? ['model'] : []), 'who', 'likes', 'uses', 'tone', 'done'];
-  const data = { name: '', about: '', roles: new Set(), likes: new Set(), uses: new Set(), groups: new Set(), tone: { address: 'du', style: 'casual', length: 'short' } };
+  const steps = ['welcome', ...(needModel ? ['model'] : []), 'who', 'likes', 'uses', 'done'];
+  const data = { name: '', about: '', roles: new Set(), likes: new Set(), uses: new Set(), groups: new Set() };
   const model = { preset: '', baseUrl: '', model: '', key: '', kind: 'openai', ok: false };
   let i = 0;
   const el = h(`<div class="intro" role="dialog" aria-modal="true"><div class="intro-top"><div class="intro-dots"></div><button class="intro-skip" id="inSkip">Überspringen</button></div><div class="intro-body" id="inBody"></div><div class="intro-foot"><button class="btn sec" id="inBack">Zurück</button><button class="btn" id="inNext">Weiter</button></div></div>`);
@@ -60,9 +60,9 @@ export function startIntro() {
   const vv = window.visualViewport;
   const fit = () => {
     if (!el.isConnected) return vv?.removeEventListener('resize', fit);
-    el.style.height = `${vv.height}px`;
-    el.style.bottom = 'auto';
-    el.style.top = `${vv.offsetTop}px`;
+    // Hintergrund bleibt vollflächig (sonst scheint die Startseite unter der Tastatur durch); nur die Fußleiste rückt über die Tastatur.
+    const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    el.style.paddingBottom = kb ? `${kb + 10}px` : '';
   };
   if (vv) {
     vv.addEventListener('resize', fit);
@@ -72,7 +72,6 @@ export function startIntro() {
   const body = $('#inBody', el);
   const next = $('#inNext', el);
   const back = $('#inBack', el);
-  const seg = (key, opts, val) => `<div class="intro-seg" data-k="${key}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" class="${val === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 
   const views = {
     welcome: () => `<div class="intro-hero big">${blob('cloud', 'blue', { size: 110 })}</div><h1>Willkommen</h1><p class="intro-lead">In einer Minute eingerichtet, damit dein Team dich kennt.</p>`,
@@ -91,10 +90,6 @@ export function startIntro() {
       <div class="intro-cards tri">${pick(LIKES, data.likes, 'like')}</div>`,
     uses: () => `<h1>Wobei sollen wir helfen?</h1>
       <div class="intro-cards tri">${pick(USES, data.uses, 'use')}</div>`,
-    tone: () => `<h1>Wie sollen wir reden?</h1>
-      ${de ? `${seg('address', [['du', 'Du'], ['sie', 'Sie']], data.tone.address)}` : ''}
-      ${seg('style', [['casual', 'Locker'], ['formal', 'Sachlich']], data.tone.style)}
-      ${seg('length', [['short', 'Kurz'], ['long', 'Ausführlich']], data.tone.length)}`,
     done: () => `<h1>${data.name ? `Bereit, ${esc(data.name)}` : 'Bereit'}</h1><p class="intro-lead">Das lege ich für dich an:</p><div id="inPlan"></div><div class="intro-msg" id="inMsg"></div>`,
   };
 
@@ -152,7 +147,7 @@ export function startIntro() {
     next.disabled = true;
     msg('Lege dein Team an …', true);
     try {
-      const r = await api('/api/intro', { method: 'POST', body: { name: data.name, about: data.about, uses: [...data.uses], roles: [...data.roles], likes: [...data.likes], tone: data.tone, groups: [...data.groups], again: true } });
+      const r = await api('/api/intro', { method: 'POST', body: { name: data.name, about: data.about, uses: [...data.uses], roles: [...data.roles], likes: [...data.likes], groups: [...data.groups], again: true } });
       await refresh();
       el.remove();
       go(r.chatId ? `/c/${r.chatId}` : '/');
@@ -241,12 +236,6 @@ export function startIntro() {
         gr.classList.toggle('on', data.groups.has(k));
         gr.setAttribute('aria-pressed', data.groups.has(k));
         return;
-      }
-      const sg = q('.intro-seg button');
-      if (sg) {
-        const k = sg.parentElement.dataset.k;
-        data.tone[k] = sg.dataset.v;
-        $$('button', sg.parentElement).forEach((b) => b.classList.toggle('on', b === sg));
       }
     } catch (err) {
       msg(err.message);
