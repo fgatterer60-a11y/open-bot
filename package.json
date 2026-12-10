@@ -1,0 +1,21 @@
+{
+  "name": "open-bot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open Bot – ein Team aus KI-Bots auf dem Handy. Läuft mit einer API (OpenAI-kompatibel, Anthropic) oder lokalen Modellen (Ollama, LM Studio).",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "password": "node scripts/set-password.js",
+    "icons": "node scripts/make-icons.js",
+    "test": "node --test test/crew.test.mjs test/mcp-check.test.mjs test/abilities.test.mjs test/open.test.mjs",
+    "install-apps": "node scripts/install-recommended.js all"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "web-push": "^3.6.7",
+    "ws": "^8.18.0"
+  }
+}

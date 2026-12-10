@@ -1,0 +1,9 @@
+node_modules/
+data/
+computer/
+projects/
+.claude/
+.DS_Store
+*.log
+*.zip
+.env

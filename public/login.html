@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="stylesheet" href="/style.css">
+<title>Open Bot – Anmelden</title>
+</head>
+<body>
+<div id="app">
+  <div class="welcome" id="w">
+    <div id="floats"></div>
+    <h1>Open Bot</h1>
+    <p>Dein Team aus Bots, die die Arbeit erledigen.</p>
+    <form class="actions" id="f" autocomplete="on">
+      <input type="text" name="username" value="crew" autocomplete="username" hidden>
+      <input class="field" id="pw" type="password" name="password" placeholder="Passwort" autocomplete="current-password" required>
+      <div class="err" id="err" role="alert"></div>
+      <button class="btn" id="go" type="submit">Anmelden</button>
+    </form>
+  </div>
+</div>
+<script type="module" src="/login.js"></script>
+</body>
+</html>

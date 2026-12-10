@@ -1,0 +1,62 @@
+# Open Bot
+
+Dein Team aus Bots – als Web-App fürs iPhone, mit einem Modell deiner Wahl: **lokal** (Ollama, LM Studio, llama.cpp …) oder über eine **API** (OpenAI, OpenRouter, Anthropic …). Einzelchats und echte Gruppenchats: jeder Bot hat seine eigene Aufgabe, eigenes Gedächtnis und eigene Werkzeuge und Skills; Bots geben sich Arbeit per @Erwähnung oder `handoff` weiter und holen dich nur für Entscheidungen dazu.
+
+Das ist dieselbe App wie „Claude Bot“, nur mit anderem Antrieb: Statt der Claude-CLI läuft hier eine eigene Agenten-Schleife (`server/runner.js`) gegen den Modell-Anbieter. Alles andere (Oberfläche, Gruppen, Freigaben, Routinen, Seiten, Rollen-Sets, Apps/MCP) ist unverändert. Sie hat eigene Daten, einen eigenen Port (10453) und ein eigenes Cookie und kann deshalb neben „Claude Bot“ laufen.
+
+## Einrichten
+
+```bash
+cd Open-Bot            # dieser Ordner
+npm install
+npm run password       # Passwort selbst setzen (mind. 10 Zeichen)
+./scripts/start.sh     # startet auf http://127.0.0.1:10453, hält den Mac wach
+```
+
+Dann im Browser `http://127.0.0.1:10453` öffnen, anmelden und **Einstellungen › Modell-Anbieter** ausfüllen:
+
+| Du willst … | Wähle | Adresse | Schlüssel |
+|---|---|---|---|
+| lokal mit Ollama | Ollama | `http://127.0.0.1:11434/v1` | keiner |
+| lokal mit LM Studio | LM Studio | `http://127.0.0.1:1234/v1` | keiner |
+| OpenAI | OpenAI | `https://api.openai.com/v1` | dein API-Schlüssel |
+| viele Modelle über einen Zugang | OpenRouter | `https://openrouter.ai/api/v1` | dein API-Schlüssel |
+| Anthropic-API | Anthropic | `https://api.anthropic.com` | dein API-Schlüssel |
+
+Jeder Server mit OpenAI-kompatibler Schnittstelle (`/chat/completions`) geht, auch im eigenen Netz.
+
+- **Modelle:** „Modelle vom Anbieter laden“ listet, was dein Anbieter kennt. Es gibt drei Plätze: **Schnell** (einfache Rollen, Gruppen-Verteilung), **Standard** (wird am meisten genutzt) und **Stark** (schwierige Aufgaben). Pro Bot lässt sich einer wählen (Profil › Modell). Leere Plätze weichen auf einen belegten aus – ein Modell reicht.
+- **Wichtig:** Das Modell muss **Werkzeugaufrufe („Tool Calling“)** können, sonst kann ein Bot keine Dateien lesen, nichts im Web suchen und keine Apps nutzen. Bei Ollama sind das z. B. Modelle mit dem Vermerk „tools“. Kleine lokale Modelle halten sich weniger zuverlässig an lange Anweisungen als große; probiere erst einen einzelnen Bot.
+- **Schlüssel:** Er liegt nur in `data/provider.json` (nur für dich lesbar), taucht nie in der Oberfläche oder in Fehlermeldungen auf und wird nie in die Werkzeug-Umgebung der Bots gegeben. Alternativ: Umgebungsvariable `OPEN_API_KEY`.
+- **Kosten:** Jede Antwort ist ein oder mehrere Modell-Aufrufe (bei Werkzeugnutzung mehrere). Mit API-Anbietern zahlst du pro Token; behalte Gruppen und Routinen im Blick (Einstellungen › Bot › Übergaben begrenzen).
+
+Autostart beim Anmelden (optional): `./scripts/install-autostart.sh` (entfernen mit `--remove`).
+
+Öffentlich über Tailscale Funnel (einmalig):
+
+```bash
+tailscale funnel --bg --https=10001 http://127.0.0.1:10453
+```
+
+Dann auf dem iPhone die Adresse in Safari öffnen, anmelden, **Teilen → Zum Home-Bildschirm** und die App von dort starten (nur so läuft sie im Vollbild und kann Push). Bei einem API-Anbieter geht der Schlüssel nie übers Netz zu deinem Handy; er bleibt auf dem Mac.
+
+## Was die Bots können
+
+- **Werkzeuge:** Dateien lesen/schreiben/ändern/suchen im Computer-Ordner (`computer/`), Websuche (DuckDuckGo oder eigene SearXNG-Adresse), Webseiten lesen, Terminal. Seiten im eigenen Netz (localhost, 192.168.x.x …) sind für „Webseiten lesen“ gesperrt.
+- **Freigaben:** Terminal, Zugriffe außerhalb des Computer-Ordners und Apps fragen auf dem Handy nach – nach deinen Regeln (Einstellungen › Auto-Review & Regeln).
+- **Rollen-Sets:** Die Vorlagen (Leitung, Recherche, Texter, Faktencheck, Coder, Planer, Wochenrückblick) bringen eigene Werkzeuge, Skills und empfohlene Apps mit. Im Profil lässt sich alles ändern.
+- **Apps (MCP):** Einstellungen › Apps & Skills. „Empfohlene Apps“ bietet geprüfte Server ohne Konto (Context7, Git, Browser, Fetch, Zeit, Wetter, Schrittweises Denken). `npm run install-apps` installiert sie ohne Anmeldung, wenn der Server gestoppt ist.
+
+## Grenzen gegenüber „Claude Bot“
+
+- Kein Abo-Limit und keine Abo-Anzeige; Grenzen setzt dein Anbieter. Erreicht er ein Limit, zeigt der Bot dessen Meldung.
+- Keine Bilder als Eingabe (nur Text). Dateien, die ein Bot nicht als Text lesen kann, bleiben unlesbar.
+- Der Verlauf pro Bot-Chat wird auf grob 60 000 Zeichen gekürzt (einstellbar in `data/provider.json` → `contextChars`), damit auch lokale Modelle mit kleinem Kontext funktionieren. Ältere Runden fallen dann weg; Dauerhaftes merkt sich der Bot mit `remember`.
+- Die Websuche über DuckDuckGo ist ein Notbehelf und kann ausfallen; eine eigene SearXNG-Adresse ist verlässlicher.
+- Nicht enthalten: Cloud-Computer mit Bildschirm, Vault/Secure Forms, Bild-/Videogenerierung, Slack/Teams/Meeting-/X-/Gmail-Trigger, Teams-/Abrechnungsfunktionen.
+
+## Entwicklung
+
+`npm test` startet einen Testserver gegen ein Fake-Modell (`test/fake-llm.mjs`, spricht das OpenAI- und das Anthropic-Format), ohne Schlüssel und ohne Kosten. Eigene Testinstanz: `node test/fake-llm.mjs 10460` in einem Terminal, dann `OPEN_API_KEY= CREW_DATA=/pfad CREW_COMPUTER=/pfad PORT=10454 node server/index.js` und das Fake-Modell unter `http://127.0.0.1:10460/v1` eintragen.
+
+Aufbau der Neuerungen: `server/provider.js` (Einstellung), `server/llm.js` (OpenAI- und Anthropic-Anbindung mit Streaming), `server/runner.js` (Agenten-Schleife), `server/tools-native.js` (Werkzeuge), `server/mcp-client.js` (MCP-Client für Apps und Crew-Werkzeuge).
