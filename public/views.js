@@ -588,7 +588,7 @@ const settingsGo = (id) => {
 
 R(/^\/settings$/, async () => {
   const el = page('Einstellungen', '');
-  $('#pBody', el).innerHTML = `<div class="group">${SETTINGS_FOLDERS.map((f) => `<button class="gr folder" data-folder="${f.id}"><span class="fico">${blob(f.icon[0], f.icon[1], { size: 34 })}</span><span class="l">${f.title}<small>${f.sub()}</small></span><span class="chev">›</span></button>`).join('')}</div><div style="height:40px"></div>`;
+  $('#pBody', el).innerHTML = `<div class="group">${SETTINGS_FOLDERS.map((f) => `<button class="gr folder" data-folder="${f.id}"><span class="fico" style="--c:${COLORS[f.icon[1]] || '#2f80ff'}">${blob(f.icon[0], f.icon[1], { size: 30 })}</span><span class="l">${f.title}<small>${f.sub()}</small></span><span class="chev">›</span></button>`).join('')}</div><div style="height:40px"></div>`;
   $('#pBody', el).addEventListener('click', (e) => {
     const f = e.target.closest('[data-folder]');
     if (f) go(`/settings/f/${f.dataset.folder}`);

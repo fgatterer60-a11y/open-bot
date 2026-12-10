@@ -530,3 +530,42 @@ kbd { font-family: ui-monospace, Menlo, monospace; background: var(--fill2); bor
 
 /* Tastatur offen: die Eingabe schließt direkt an die Tastatur an (kein Safe-Area-Abstand darunter). */
 .kb-open .composer { padding-bottom: 6px; }
+
+/* Plus-Knopf der Startseite in Blau */
+#home .home-head #hPlus { background: var(--blue); border-color: transparent; color: #fff; box-shadow: 0 4px 14px rgba(10, 98, 214, 0.35); }
+#home .home-head #hPlus svg { stroke: #fff; }
+
+/* Wischen auf Chat-Zeilen: rechts Anpinnen/Liken, links Löschen – runde Pillen mit Beschriftung darunter */
+.swipe { position: relative; overflow: hidden; --p: 0; }
+.swipe > .row { background: var(--bg); position: relative; z-index: 1; touch-action: pan-y; }
+.swipe > .row:active { background: var(--fill); }
+.swipe .sw { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; }
+.swipe .sw-l { left: 0; padding-left: 8px; }
+.swipe .sw-r { right: 0; padding-right: 8px; }
+.swipe .sw button { width: 74px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 12px; font-weight: 500; color: var(--muted); touch-action: manipulation; opacity: calc(0.25 + var(--p) * 0.75); transform: scale(calc(0.7 + var(--p) * 0.3)); transition: opacity 0.15s; }
+.swipe .sw .pill { width: 62px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: #fff; transition: background 0.18s, transform 0.18s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.swipe .sw button:active .pill { transform: scale(0.92); }
+.swipe .sw .pill svg { width: 21px; height: 21px; stroke: #fff; }
+.swipe .sw-pin .pill { background: #ff9f0a; }
+.swipe .sw-like .pill { background: #ff2d92; }
+.swipe .sw-like.on .pill svg { fill: #fff; }
+.swipe .sw-del .pill { background: #f0584f; }
+.swipe .sw-del.sure .pill { background: #c8261c; width: 74px; }
+.swipe .sw-del.sure { color: #c8261c; font-weight: 650; }
+.row .nm i.liked { display: inline-grid; flex: none; }
+.row .nm i.liked svg { width: 14px; height: 14px; stroke: #ff2d92; fill: #ff2d92; }
+#hList > :is(.swipe, .team) + :is(.swipe, .team)::before { content: ''; position: absolute; top: 0; left: calc(var(--sal) + 86px); right: var(--sar); height: 1px; background: var(--sep); pointer-events: none; z-index: 2; }
+#hList > .team { position: relative; }
+
+/* Etwas Farbe durch die ganze App */
+#home { background: radial-gradient(120% 34% at 100% 0, rgba(47, 128, 255, 0.11), transparent 62%), radial-gradient(90% 26% at 0 0, rgba(255, 45, 146, 0.07), transparent 60%), var(--bg); }
+.banner { background: color-mix(in srgb, var(--blue) 10%, var(--bg)); color: var(--text); }
+.banner b { color: var(--link); }
+.sec-h { color: var(--link); font-weight: 600; letter-spacing: 0.1px; }
+.field:focus { border-color: var(--blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 18%, transparent); }
+.icard.on, .ichip.on { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 9%, var(--bg)); }
+.intro-dots i.on { background: var(--blue); }
+.group .gr .fico { width: 44px; height: 44px; border-radius: 14px; background: color-mix(in srgb, var(--c, var(--blue)) 15%, transparent); }
+.group .gr.folder .chev { color: var(--link); opacity: 0.7; }
+.row .rt { color: var(--muted); }
+.row:has(.dot:not(.attn)) .rt > span:first-child { color: var(--blue); font-weight: 600; }

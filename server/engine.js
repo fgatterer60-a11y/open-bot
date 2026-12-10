@@ -79,6 +79,7 @@ export function createEngine({ store, push, root, dataDir, computerDir, port, br
       working: [...new Set(working)],
       activeBotId: a?.job.botId || null,
       pinned: chat.type === 'bot' ? !!b?.pinned : !!chat.pinned,
+      liked: chat.type === 'bot' ? !!b?.liked : !!chat.liked,
       hidden: chat.type === 'bot' ? !!b?.hidden : !!chat.hidden,
       section: (chat.type === 'bot' ? b?.section : chat.section) || '',
       notifications: chat.type === 'bot' ? b?.notifications !== false : undefined,

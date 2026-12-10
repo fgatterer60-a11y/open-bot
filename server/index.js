@@ -154,7 +154,7 @@ if (!db.settings.kitsMigrated) {
 
 // ---------- Anzeige-Formen ----------
 const botView = (b) => ({
-  id: b.id, name: b.name, label: b.label, shape: b.shape, color: b.color, job: b.job, section: b.section || '', pinned: !!b.pinned, hidden: !!b.hidden,
+  id: b.id, name: b.name, label: b.label, shape: b.shape, color: b.color, job: b.job, section: b.section || '', pinned: !!b.pinned, liked: !!b.liked, hidden: !!b.hidden,
   team: b.team && db.chats[b.team]?.team ? b.team : null, notifications: b.notifications !== false, model: b.model || '', createdAt: b.createdAt, memoryCount: b.memory.length, primary: db.primaryBotId === b.id,
   tools: Array.isArray(b.tools) ? b.tools : null, toolGroups: Array.isArray(b.toolGroups) ? b.toolGroups : null, appsOff: b.appsOff || [], skills: b.skills || [], kit: b.kit || kitIdForName(b.name) || '',
 });
@@ -373,6 +373,7 @@ route('PATCH', '/api/bots/:id', async (req, res, p) => {
   if (SHAPES.includes(d.shape)) b.shape = d.shape;
   if (COLORS.includes(d.color)) b.color = d.color;
   if (typeof d.pinned === 'boolean') b.pinned = d.pinned;
+  if (typeof d.liked === 'boolean') b.liked = d.liked;
   if (typeof d.hidden === 'boolean') b.hidden = d.hidden;
   if (typeof d.notifications === 'boolean') b.notifications = d.notifications;
   if (d.model !== undefined) b.model = ['', 'sonnet', 'haiku', 'opus'].includes(d.model) ? d.model : b.model;
@@ -588,7 +589,7 @@ route('PATCH', '/api/groups/:id', async (req, res, p) => {
     if (!ids.includes(c.leadId)) c.leadId = ids[0];
   }
   if (d.leadId && c.botIds.includes(d.leadId)) c.leadId = d.leadId;
-  for (const k of ['pinned', 'hidden']) if (typeof d[k] === 'boolean') c[k] = d[k];
+  for (const k of ['pinned', 'liked', 'hidden']) if (typeof d[k] === 'boolean') c[k] = d[k];
   if (d.section !== undefined) {
     c.section = String(d.section).slice(0, 40);
     if (c.section && !db.sections.includes(c.section)) db.sections.push(c.section);

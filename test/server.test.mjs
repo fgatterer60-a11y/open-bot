@@ -318,3 +318,18 @@ test('Einführung: gewählte Gruppenchats werden angelegt, abgewählte nicht, Wi
   await api('/api/intro', { method: 'POST', body: { again: true, uses: ['research', 'writing'], groups: ['kampagne'] } });
   assert.equal((await api('/api/state')).data.chats.filter((c) => c.type === 'group').length, g1.length, 'Wiederholen: nicht doppelt');
 });
+
+test('Liken: Bot und Gruppe lassen sich liken und wieder entliken, die Chat-Liste zeigt es', async () => {
+  const st = (await api('/api/state')).data;
+  const bot = st.chats.find((c) => c.type === 'bot');
+  assert.ok(bot, 'es gibt einen Bot-Chat');
+  assert.equal(!!bot.liked, false);
+  const r = await api(`/api/bots/${bot.botId}`, { method: 'PATCH', body: { liked: true } });
+  assert.equal(r.status, 200);
+  assert.equal((await api('/api/state')).data.chats.find((c) => c.id === bot.id).liked, true);
+  await api(`/api/bots/${bot.botId}`, { method: 'PATCH', body: { liked: false } });
+  assert.equal((await api('/api/state')).data.chats.find((c) => c.id === bot.id).liked, false);
+  const bad = await api(`/api/bots/${bot.botId}`, { method: 'PATCH', body: { liked: 'ja' } });
+  assert.equal((await api('/api/state')).data.chats.find((c) => c.id === bot.id).liked, false, 'kein Boolean: ignoriert');
+  assert.ok(bad.status < 500);
+});

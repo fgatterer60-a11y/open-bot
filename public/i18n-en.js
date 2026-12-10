@@ -860,4 +860,9 @@ export const EN = {
   "ungültiges Abo": "Invalid subscription",
   "Das Projekt ist nicht erreichbar:": "The project is not reachable:",
   "Freiberuflich": "Freelance",
+  "Einrichten": "Set up",
+  "Wirklich?": "Sure?",
+  "Liken": "Like",
+  "Entliken": "Unlike",
+  "Like entfernen": "Remove like",
 };

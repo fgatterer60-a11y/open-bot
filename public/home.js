@@ -24,7 +24,7 @@ export function buildHome() {
   requestAnimationFrame(() => {
     const content = () => $('#hList', homeEl);
     const watch = [$('#hBanner', homeEl), $('#hList', homeEl)];
-    $$('.home-head .circ', homeEl).forEach((b) => {
+    $$('.home-head .circ:not(#hPlus)', homeEl).forEach((b) => {
       glassify(b, { scale: -34, chroma: 3, border: 0.16, mapBlur: 5, blur: 2, saturate: 1.6, fallbackBlur: 14 });
       // Safari/Firefox können den Bibliotheksfilter nicht auf den Hintergrund anwenden: dort verzerren wir eine Kopie des Inhalts.
       if (b._glass && !b._glass.supported) b._wk = glassClone(b, { scroller: $('#hScroll', homeEl), content, watch, scale: -22, border: 0.2, mapBlur: 4, blur: 1 });
@@ -67,7 +67,7 @@ function rowHtml(c) {
   }
   const dot = c.attention ? '<i class="dot attn"></i>' : c.unread ? '<i class="dot"></i>' : '';
   return `<button class="row" data-id="${c.id}"><span class="av">${chatAvatar(c, 52, { working })}${dot}</span>
-    <span class="mid"><span class="nm"><span class="t">${esc(c.name)}</span>${c.label ? `<span class="lab">${esc(c.label)}</span>` : ''}</span>
+    <span class="mid"><span class="nm"><span class="t">${esc(c.name)}</span>${c.liked ? `<i class="liked" aria-label="Like">${ic.heart}</i>` : ''}${c.label ? `<span class="lab">${esc(c.label)}</span>` : ''}</span>
     <span class="pv ${cls}" style="display:block">${pv}</span></span>
     <span class="rt"><span>${shortTime(c.lastAt)}</span></span></button>`;
 }
@@ -87,7 +87,7 @@ function teamRowHtml(c, members) {
   }
   const dot = c.attention ? '<i class="dot attn"></i>' : c.unread ? '<i class="dot"></i>' : '';
   return `<div class="team"><button class="row trow" data-id="${c.id}"><span class="av">${chatAvatar(c, 56, { working })}${dot}</span>
-    <span class="mid"><span class="nm"><span class="t tname">${esc(c.name)}</span></span><span class="pv ${cls}" style="display:block">${pv}</span></span>
+    <span class="mid"><span class="nm"><span class="t tname">${esc(c.name)}</span>${c.liked ? `<i class="liked" aria-label="Like">${ic.heart}</i>` : ''}</span><span class="pv ${cls}" style="display:block">${pv}</span></span>
     <span class="rt"><span>${shortTime(c.lastAt)}</span></span></button>
     </div>`;
 }
@@ -112,7 +112,7 @@ export function render() {
   const memberChats = (t) => chats().filter((c) => c.teamId === t.id);
   const all = [...chats()].filter((c) => !(c.type === 'group' && S.st && c.botIds.length < 1) && !teamBot(c));
   const visible = all.filter((c) => showHidden || !c.hidden);
-  const by = (a, b) => b.lastAt - a.lastAt;
+  const by = (a, b) => (!!b.liked - !!a.liked) || b.lastAt - a.lastAt;
   const primary = visible.find((c) => c.type === 'bot' && c.botId === S.st.primaryBotId);
   const rest = visible.filter((c) => c !== primary);
   const pinned = rest.filter((c) => c.pinned && !c.section).sort(by);
@@ -141,9 +141,13 @@ export function render() {
       render();
     });
     $$('.row[data-id], .sitem[data-id]', list).forEach((r) => {
-      r.onclick = () => go(`/c/${r.dataset.id}`);
+      r.onclick = () => {
+        if (closeSwipe()) return;
+        go(`/c/${r.dataset.id}`);
+      };
       longPress(r, () => rowMenu(chatById(r.dataset.id)));
     });
+    $$('.row[data-id]', list).forEach(swipeRow);
   }
   scroller.scrollTop = keep;
   renderBanner();
@@ -187,6 +191,90 @@ function welcomeHtml() {
     <div class="actions"><button class="btn" id="wNew">Ersten Bot anlegen</button><button class="btn sec" id="wTpl">Aus Vorlage starten</button></div></div>`;
 }
 
+// Wischen über einer Zeile: nach rechts Anpinnen und Liken, nach links Löschen (erst nach zwei Bestätigungen).
+let openSwipe = null;
+function closeSwipe() {
+  if (!openSwipe) return false;
+  openSwipe.classList.remove('open-l', 'open-r');
+  openSwipe.querySelector('.row').style.transform = '';
+  const d = openSwipe.querySelector('.sw-del');
+  d?.classList.remove('sure');
+  if (d) d.querySelector('span').textContent = 'Löschen';
+  openSwipe = null;
+  return true;
+}
+function swipeRow(row) {
+  const c = chatById(row.dataset.id);
+  if (!c) return;
+  const isBot = c.type === 'bot';
+  const patch = (d) => (isBot ? api(`/api/bots/${c.botId}`, { method: 'PATCH', body: d }) : api(`/api/groups/${c.id}`, { method: 'PATCH', body: d })).then(refresh);
+  const act = (cls, icon, label) => `<button type="button" class="${cls}"><i class="pill">${icon}</i><span>${label}</span></button>`;
+  const wrap = h(`<div class="swipe"><div class="sw sw-l">${act('sw-pin', ic.pin, c.pinned ? 'Loslösen' : 'Anpinnen')}${act(`sw-like ${c.liked ? 'on' : ''}`, ic.heart, c.liked ? 'Entliken' : 'Liken')}</div><div class="sw sw-r">${act('sw-del', ic.trash, 'Löschen')}</div></div>`);
+  row.replaceWith(wrap);
+  wrap.append(row);
+  const LW = 164;
+  const RW = 88;
+  let sx = 0;
+  let sy = 0;
+  let dx = 0;
+  let base = 0;
+  let mode = '';
+  const set = (x, anim) => {
+    row.style.transition = anim ? 'transform 0.22s cubic-bezier(.2,.8,.2,1)' : 'none';
+    row.style.transform = x ? `translateX(${x}px)` : '';
+    wrap.style.setProperty('--p', Math.min(1, Math.abs(x) / (x > 0 ? LW : RW)).toFixed(3));
+  };
+  row.addEventListener('touchstart', (e) => {
+    if (openSwipe && openSwipe !== wrap) closeSwipe();
+    sx = e.touches[0].clientX;
+    sy = e.touches[0].clientY;
+    base = wrap.classList.contains('open-r') ? LW : wrap.classList.contains('open-l') ? -RW : 0;
+    mode = '';
+    dx = 0;
+  }, { passive: true });
+  row.addEventListener('touchmove', (e) => {
+    const mx = e.touches[0].clientX - sx;
+    const my = e.touches[0].clientY - sy;
+    if (!mode) {
+      if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+      mode = Math.abs(mx) > Math.abs(my) * 1.4 ? 'x' : 'y';
+    }
+    if (mode !== 'x') return;
+    dx = mx;
+    set(Math.max(-RW - 24, Math.min(LW + 24, base + dx)));
+  }, { passive: true });
+  const end = () => {
+    if (mode !== 'x') return;
+    const x = base + dx;
+    wrap.classList.remove('open-l', 'open-r');
+    if (x > LW / 2) wrap.classList.add('open-r');
+    else if (x < -RW / 2) wrap.classList.add('open-l');
+    set(wrap.classList.contains('open-r') ? LW : wrap.classList.contains('open-l') ? -RW : 0, true);
+    openSwipe = wrap.classList.contains('open-r') || wrap.classList.contains('open-l') ? wrap : null;
+    row.dataset.swiped = '1';
+    setTimeout(() => row.removeAttribute('data-swiped'), 350);
+  };
+  row.addEventListener('touchend', end);
+  row.addEventListener('touchcancel', end);
+  // Ein Wisch löst keinen Klick auf die Zeile aus.
+  row.addEventListener('click', (e) => {
+    if (row.dataset.swiped) e.stopImmediatePropagation();
+  }, true);
+  $('.sw-pin', wrap).onclick = () => patch({ pinned: !c.pinned });
+  $('.sw-like', wrap).onclick = () => patch({ liked: !c.liked });
+  const trash = $('.sw-del', wrap);
+  trash.onclick = () => {
+    if (!trash.classList.contains('sure')) {
+      // erste Bestätigung: der Knopf fragt nach; zweite: der Dialog mit den Folgen
+      trash.classList.add('sure');
+      trash.querySelector('span').textContent = 'Wirklich?';
+      return;
+    }
+    closeSwipe();
+    deleteChat(c);
+  };
+}
+
 function rowMenu(c) {
   if (!c) return;
   const isBot = c.type === 'bot';
@@ -194,6 +282,7 @@ function rowMenu(c) {
   menu(
     [
       { icon: ic.pin, label: c.pinned ? 'Loslösen' : 'Anpinnen', fn: () => patch({ pinned: !c.pinned }) },
+      { icon: ic.heart, label: c.liked ? 'Like entfernen' : 'Liken', fn: () => patch({ liked: !c.liked }) },
       { icon: ic.unread, label: c.unread ? 'Als gelesen markieren' : 'Als ungelesen markieren', fn: () => api(`/api/chats/${c.id}/${c.unread ? 'read' : 'unread'}`, { method: 'POST' }) },
       { icon: ic.folder, label: c.section ? 'In anderen Abschnitt verschieben …' : 'In Abschnitt verschieben …', fn: () => sectionMenu(c, patch) },
       isBot && { icon: ic.star, label: 'Als primären Bot festlegen', fn: () => api(`/api/bots/${c.botId}/primary`, { method: 'POST' }).then(refresh) },
