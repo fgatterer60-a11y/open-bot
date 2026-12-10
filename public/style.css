@@ -531,9 +531,10 @@ kbd { font-family: ui-monospace, Menlo, monospace; background: var(--fill2); bor
 /* Tastatur offen: die Eingabe schließt direkt an die Tastatur an (kein Safe-Area-Abstand darunter). */
 .kb-open .composer { padding-bottom: 6px; }
 
-/* Plus-Knopf der Startseite in Blau */
-#home .home-head #hPlus { background: var(--blue); border-color: transparent; color: #fff; box-shadow: 0 4px 14px rgba(10, 98, 214, 0.35); }
+/* Plus-Knopf der Startseite: einfarbig hellblau, ohne Verlauf und Schein */
+#home .home-head #hPlus, #home .home-head #hPlus.glass-off { background: #4da3ff; background-image: none; border: 0; box-shadow: none; color: #fff; }
 #home .home-head #hPlus svg { stroke: #fff; }
+#home .home-head #hPlus:active { background: #3a93f5; }
 
 /* Wischen auf Chat-Zeilen: rechts Anpinnen/Liken, links Löschen – runde Pillen mit Beschriftung darunter */
 .swipe { position: relative; overflow: hidden; --p: 0; }
