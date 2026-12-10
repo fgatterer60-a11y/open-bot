@@ -276,3 +276,16 @@ test('Anbieter-Fehler (Limit, Guthaben, Schlüssel) erscheinen als verständlich
     assert.match(err.detail, /\b(429|402|401)\b/, 'Details enthalten die rohe Meldung');
   }
 });
+
+test('Die Anmeldeseite lädt alle ihre Skripte ohne Anmeldung (sonst wäre sie tot)', async () => {
+  const seen = new Set();
+  const todo = ['/login.js'];
+  while (todo.length) {
+    const f = todo.pop();
+    if (seen.has(f)) continue;
+    seen.add(f);
+    const r = await fetch(B + f);
+    assert.equal(r.status, 200, `${f} ist ohne Anmeldung erreichbar`);
+    for (const m of (await r.text()).matchAll(/from '\.\/([\w.-]+\.js)'|import '\.\/([\w.-]+\.js)'/g)) todo.push('/' + (m[1] || m[2]));
+  }
+});

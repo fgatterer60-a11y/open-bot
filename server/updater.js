@@ -37,11 +37,17 @@ export function createUpdater({ root, dataDir, onRestart }) {
     });
   const isRepo = () => fs.existsSync(path.join(root, '.git'));
   const friendly = (e) => {
+    e = String(e || '');
+    if (/ENOENT|spawn git|git: command not found|not recognized as an internal or external command/i.test(e)) return 'Git ist auf diesem Rechner nicht installiert. Installiere Git (git-scm.com) und starte Open Bot neu.';
     if (/could not read Username|Authentication failed|Permission denied|publickey|terminal prompts disabled|Repository not found|not found/i.test(e))
       return 'Kein Zugriff auf das Repository. Ist es privat? Dann muss Git auf diesem Rechner bei GitHub angemeldet sein (z. B. mit „gh auth login“ oder dem GitHub-Schlüsselbund-Eintrag).';
-    if (/Could not resolve host|unable to access|Network is unreachable|timed out/i.test(e)) return 'GitHub ist gerade nicht erreichbar.';
-    if (/ENOENT|spawn git/i.test(e)) return 'Git ist auf diesem Rechner nicht installiert.';
-    return e.split('\n').slice(-2).join(' ').slice(0, 300) || 'Unbekannter Fehler.';
+    if (/Could not resolve host|unable to access|Network is unreachable|timed out|Connection (refused|reset)|early EOF|RPC failed/i.test(e)) return 'GitHub ist gerade nicht erreichbar. Prüfe die Internetverbindung dieses Rechners und versuch es später noch einmal.';
+    if (/dubious ownership|safe\.directory/i.test(e)) return 'Git vertraut dem Open-Bot-Ordner nicht (anderer Besitzer). Führe im Terminal einmal „git config --global --add safe.directory <Ordner>“ aus.';
+    if (/No space left|ENOSPC|disk quota/i.test(e)) return 'Auf dem Rechner ist kein Speicherplatz mehr frei. Mach Platz frei und versuch das Update noch einmal.';
+    if (/Your local changes|would be overwritten|CONFLICT|not possible to fast-forward|diverged|unmerged/i.test(e)) return 'Die Dateien auf diesem Rechner passen nicht zum Stand auf GitHub (lokale Änderungen). Beim Aktualisieren mit „Überschreiben“ gehen die Änderungen an den Programmdateien verloren; deine Daten bleiben.';
+    if (/not a git repository/i.test(e)) return 'Dieser Ordner ist keine Git-Kopie. Richte Open Bot über „git clone“ ein, dann funktionieren Updates.';
+    if (/index\.lock|Unable to create .*lock/i.test(e)) return 'Git ist gerade mit etwas anderem beschäftigt. Warte einen Moment und versuch es noch einmal.';
+    return 'Das Update hat nicht geklappt. Meldung von Git: ' + (e.split('\n').filter(Boolean).slice(-2).join(' ').slice(0, 240) || 'keine');
   };
 
   async function head() {
@@ -133,7 +139,7 @@ export function createUpdater({ root, dataDir, onRestart }) {
       npm = await new Promise((resolve) =>
         execFile(IS_WIN ? 'npm.cmd' : 'npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: root, timeout: 240000, env: process.env, shell: IS_WIN }, (err, so, se) => resolve({ ok: !err, err: String(se || err?.message || '').slice(-300) })),
       );
-      if (!npm.ok) return { ok: false, error: 'Der Code ist aktualisiert, aber die Pakete ließen sich nicht installieren: ' + npm.err };
+      if (!npm.ok) return { ok: false, error: 'Der Code ist aktualisiert, aber die Pakete ließen sich nicht installieren. Prüfe die Internetverbindung und starte Open Bot dann neu. Meldung: ' + String(npm.err || '').split('\n').filter(Boolean).slice(-2).join(' ').slice(0, 200) };
     }
     cfg.behind = 0;
     cfg.lastCheck = Date.now();

@@ -523,6 +523,11 @@ export function createEngine({ store, push, root, dataDir, computerDir, port, br
       });
     } else {
       updateMsg(chat.id, msg, { text: finalText, streaming: false });
+      // Antwort kam nur teilweise an (z. B. Zeitlimit oder Verbindungsabbruch mittendrin): den Grund dazuschreiben
+      if (!r.ok && r.errorKind) {
+        const reset = r.resetsAt ? new Date(r.resetsAt).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit', timeZone: tz() }) : '';
+        post(chat.id, { role: 'bot', kind: 'error', botId: b.id, text: '', error: friendlyError(r.errorKind, reset), detail: String(r.error || '').slice(0, 600), limited: r.limited });
+      }
     }
     if (quiet) {
       // Initiative: nichts zu melden → Nachricht wieder entfernen.

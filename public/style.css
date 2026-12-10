@@ -253,6 +253,7 @@ svg { display: block; }
 @keyframes pop { from { transform: translate(-50%, -48%) scale(0.96); opacity: 0; } }
 .dialog h3 { margin: 0 0 6px; font-size: 18px; } .dialog p { margin: 0 0 16px; color: var(--muted); font-size: 15px; }
 .dialog .btns { display: flex; flex-direction: column; gap: 8px; }
+.offline-bar { position: fixed; left: 0; right: 0; top: 0; padding: calc(var(--sat, 0px) + 8px) 16px 8px; background: var(--ink); color: var(--on-ink); font-size: 13px; text-align: center; z-index: 90; }
 .toast { position: fixed; left: 50%; bottom: calc(var(--sab) + 90px); transform: translateX(-50%); background: var(--ink); color: var(--on-ink); padding: 11px 18px; border-radius: 22px; font-size: 14px; z-index: 80; max-width: calc(100% - 40px); animation: up 0.2s both; }
 .picker { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px 20px 8px; }
 .picker button { padding: 6px; border-radius: 16px; border: 2px solid transparent; }

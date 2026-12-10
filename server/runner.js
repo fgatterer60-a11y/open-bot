@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { streamChat, parseArgs, LlmError } from './llm.js';
+import { streamChat, parseArgs, LlmError, classifyThrown } from './llm.js';
 import { connectMcp, callMcpTool, createPool } from './mcp-client.js';
 import { NATIVE, runNative } from './tools-native.js';
 
@@ -62,6 +62,7 @@ export function runAgent(o) {
   const started = Date.now();
   const ac = new AbortController();
   let killed = false;
+  let timedOut = false;
   let child = null;
   const kill = () => {
     killed = true;
@@ -78,7 +79,10 @@ export function runAgent(o) {
     const cfg = provider?.get();
     if (!provider?.configured()) return result({ error: 'Kein Modell-Anbieter eingerichtet. Öffne Einstellungen › Modell-Anbieter und trage Adresse und Modell ein.' });
     const model = provider.modelFor(o.model);
-    const timer = setTimeout(() => kill(), o.timeoutMs || 15 * 60e3);
+    const timer = setTimeout(() => {
+      timedOut = true;
+      kill();
+    }, o.timeoutMs || 15 * 60e3);
     let obClient = null;
     let inTok = 0;
     let outTok = 0;
@@ -217,11 +221,13 @@ export function runAgent(o) {
         history.push({ role: 'assistant', content: finalNote });
       }
       if (!killed && !o.noPersist) saveSession(o.sessionDir, o.sessionId, trimHistory(history, Math.round(cfg.contextChars * 1.5)));
+      if (timedOut) return result({ stopped: false, error: 'Zeitlimit erreicht', errorKind: 'timeout', inTok, outTok, text: textBlocks.join('\n\n') });
       return result({ ok: !killed, text: textBlocks.map((t) => t.trim()).filter(Boolean).join('\n\n'), inTok, outTok });
     } catch (e) {
+      if (timedOut) return result({ stopped: false, error: 'Zeitlimit erreicht', errorKind: 'timeout', inTok, outTok, text: textBlocks.join('\n\n') });
       if (killed || e.name === 'AbortError') return result({ stopped: true, error: 'stopped', inTok, outTok });
       const limited = e instanceof LlmError && e.limited;
-      return result({ error: String(e.message || e).slice(0, 600), errorKind: e instanceof LlmError ? e.kind : '', limited, resetsAt: limited && e.retryAfter ? Date.now() + e.retryAfter * 1000 : null, inTok, outTok, text: textBlocks.join('\n\n') });
+      return result({ error: String(e.message || e).slice(0, 600), errorKind: e instanceof LlmError ? e.kind : classifyThrown(e), limited, resetsAt: limited && e.retryAfter ? Date.now() + e.retryAfter * 1000 : null, inTok, outTok, text: textBlocks.join('\n\n') });
     } finally {
       clearTimeout(timer);
       obClient?.close();

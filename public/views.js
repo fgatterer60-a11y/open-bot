@@ -719,7 +719,9 @@ const deviceName = (ua) => (/iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iP
 async function pushAction(a, redraw) {
   const reg = await navigator.serviceWorker.getRegistration() || (await navigator.serviceWorker.register('/sw.js'));
   if (a === 'on') {
-    if ((await Notification.requestPermission()) !== 'granted') return toast('Nicht erlaubt');
+    if (typeof Notification === 'undefined') return toast('Benachrichtigungen gehen auf dem iPhone nur, wenn Open Bot als App auf dem Home-Bildschirm liegt (Teilen › Zum Home-Bildschirm).', 6000);
+    if (Notification.permission === 'denied') return toast('Benachrichtigungen sind für Open Bot blockiert. Erlaube sie in den Einstellungen deines Geräts unter Mitteilungen.', 6000);
+    if ((await Notification.requestPermission()) !== 'granted') return toast('Ohne deine Erlaubnis gibt es keine Benachrichtigungen.');
     const { pushKey } = await api('/api/config');
     const raw = atob(pushKey.replace(/-/g, '+').replace(/_/g, '/'));
     const key = Uint8Array.from(raw, (c) => c.charCodeAt(0));
@@ -943,7 +945,7 @@ R(/^\/provider$/, async () => {
         msg('Frage den Anbieter …', true);
         await save();
         const r = await api('/api/provider/models');
-        if (!r.ok) return msg(r.error);
+        if (!r.ok) return msg(r.friendly || r.error);
         $('#pvModels', body).innerHTML = r.models.map((m) => `<option value="${esc(m)}">`).join('');
         msg(`${r.models.length} Modelle gefunden – tippe in ein Feld, um eins zu wählen.`, true);
       } else if (q('#pvSave') || q('#pvTest')) {
@@ -955,7 +957,7 @@ R(/^\/provider$/, async () => {
         }
         msg('Teste …', true);
         const r = await api('/api/provider/test', { method: 'POST', body: { slot: 'sonnet' } });
-        msg(r.ok ? `Funktioniert – ${r.model} antwortet.` : r.error, r.ok);
+        msg(r.ok ? `Funktioniert – ${r.model} antwortet.` : r.friendly || r.error, r.ok);
       }
     } catch (err) {
       msg(err.message);

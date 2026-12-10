@@ -2,6 +2,7 @@
 // (Webhook-Aufruf, Änderung an einer überwachten Webseite). Dazu die Check-ins des primären Bots.
 import crypto from 'node:crypto';
 import { uid } from './store.js';
+import { friendlyError } from './llm.js';
 
 const LIMITS = { perBot: 50, runRecords: 20, minIntervalMin: 5, perHourAll: 300, perHourOne: 200, watchPages: 5, watchMinMin: 15 };
 const DAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
@@ -184,7 +185,7 @@ export function createRoutines({ store, engine, broadcast, getPublicUrl }) {
     const run = r?.runs.find((u) => u.id === job.runId);
     if (!run) return;
     run.status = result.ok ? 'succeeded' : 'failed';
-    run.reason = result.ok ? '' : result.stopped ? 'Gestoppt' : result.limited ? 'Limit erreicht' : String(result.error || '').slice(0, 200);
+    run.reason = result.ok ? '' : result.stopped ? 'Gestoppt' : result.limited ? 'Limit erreicht' : result.errorKind ? friendlyError(result.errorKind).slice(0, 200) : String(result.error || '').slice(0, 200);
     run.ms = result.durationMs;
     store.save();
     broadcast({ type: 'changed', what: 'routines' });

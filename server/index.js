@@ -17,7 +17,7 @@ import { createStore, uid, COLORS, SHAPES } from './store.js';
 import { createEngine } from './engine.js';
 import { createProvider } from './provider.js';
 import { configureRunner, closeRunner } from './runner.js';
-import { pingModel, listModels } from './llm.js';
+import { pingModel, listModels, LlmError, friendlyError, classifyThrown } from './llm.js';
 import { createRoutines } from './routines.js';
 import { createTools, mimeOf } from './tools.js';
 import { templates as localTemplates } from './templates.js';
@@ -98,7 +98,7 @@ async function readBody(req, max = 1_000_000) {
   let n = 0;
   for await (const c of req) {
     n += c.length;
-    if (n > max) throw Object.assign(new Error('Anfrage zu groß'), { status: 413 });
+    if (n > max) throw Object.assign(new Error('Die Anfrage ist zu groß. Nimm weniger oder kleinere Anhänge.'), { status: 413 });
     chunks.push(c);
   }
   return Buffer.concat(chunks).toString('utf8');
@@ -109,7 +109,7 @@ const readJson = async (req, max) => {
   try {
     return JSON.parse(t);
   } catch {
-    throw Object.assign(new Error('Ungültiges JSON'), { status: 400 });
+    throw Object.assign(new Error('Die Anfrage war unvollständig. Lade die App neu und versuch es noch einmal.'), { status: 400 });
   }
 };
 function clientIp(req) {
@@ -132,7 +132,7 @@ function sameOrigin(req) {
   return allowed.includes(host);
 }
 
-const OPEN_PATHS = new Set(['/login.html', '/login.js', '/style.css', '/chars.js', '/i18n.js', '/i18n-en.js', '/manifest.webmanifest', '/sw.js', '/api/login', '/api/auth', '/favicon.ico']);
+const OPEN_PATHS = new Set(['/login.html', '/login.js', '/style.css', '/chars.js', '/i18n.js', '/i18n-en.js', '/errors.js', '/manifest.webmanifest', '/sw.js', '/api/login', '/api/auth', '/favicon.ico']);
 const isOpen = (p) => OPEN_PATHS.has(p) || /^\/icons\/[\w.-]+\.png$/.test(p);
 
 // ---------- Rollen-Sets für bestehende Bots (einmalig) ----------
@@ -159,6 +159,7 @@ const botView = (b) => ({
 });
 function stateView() {
   return {
+    recovered: store.recovered || null,
     settings: db.settings,
     bots: Object.values(db.bots).map(botView),
     chats: Object.values(db.chats).map((c) => engine.chatSummary(c)),
@@ -812,6 +813,11 @@ route('POST', '/api/update/apply', async (req, res) => {
   sendJson(res, 200, await updater.apply({ force: d.force === true }));
 });
 // Modell-Anbieter (Einstellungen › Modell-Anbieter). Der Schlüssel verlässt den Server nie.
+/** Fehler beim Test der Anbieter-Verbindung: verständlicher Satz für die Anzeige (error bleibt die rohe Meldung). */
+function providerProblem(e) {
+  const kind = e instanceof LlmError ? e.kind : classifyThrown(e);
+  return kind ? { kind, friendly: friendlyError(kind) } : {};
+}
 route('GET', '/api/provider', async (req, res) => sendJson(res, 200, provider.view()));
 route('PUT', '/api/provider', async (req, res) => {
   provider.update(await readJson(req));
@@ -827,14 +833,14 @@ route('POST', '/api/provider/test', async (req, res) => {
     const r = await pingModel(provider.get(), model);
     sendJson(res, 200, { ok: true, model, reply: r.text });
   } catch (e) {
-    sendJson(res, 200, { ok: false, error: String(e.message).slice(0, 300) });
+    sendJson(res, 200, { ok: false, error: String(e.message).slice(0, 300), ...providerProblem(e) });
   }
 });
 route('GET', '/api/provider/models', async (req, res) => {
   try {
     sendJson(res, 200, { ok: true, models: await listModels(provider.get()) });
   } catch (e) {
-    sendJson(res, 200, { ok: false, error: String(e.message).slice(0, 300), models: [] });
+    sendJson(res, 200, { ok: false, error: String(e.message).slice(0, 300), ...providerProblem(e), models: [] });
   }
 });
 // Abo-Limit auffrischen (Einstellungen › Nutzung)
@@ -1067,8 +1073,14 @@ const server = http.createServer(async (req, res) => {
   } catch (err) {
     if (res.headersSent) return res.end();
     const status = err.status || 500;
-    if (status === 500) console.error('[http]', req.method, p, err);
-    sendJson(res, status, { error: status === 500 ? 'Interner Fehler' : err.message });
+    if (status === 500) {
+      const errorId = crypto.randomBytes(3).toString('hex');
+      console.error(`[http] Fehler ${errorId}:`, req.method, p, err);
+      const kind = classifyThrown(err);
+      const text = kind && kind !== 'internal' ? friendlyError(kind) : `Auf dem Server ist etwas schiefgelaufen (Fehler-Nr. ${errorId}). Versuch es noch einmal; die Einzelheiten stehen im Server-Protokoll.`;
+      return sendJson(res, 500, { error: text, errorId });
+    }
+    sendJson(res, status, { error: err.message });
   }
 });
 
@@ -1107,6 +1119,20 @@ server.on('upgrade', (req, socket, head) => {
 setInterval(() => {
   for (const c of clients) if (c.ws.readyState === 1) c.ws.ping();
 }, 30000).unref();
+
+server.on('error', (e) => {
+  if (e.code === 'EADDRINUSE') {
+    console.error(`\n✖ Port ${PORT} ist schon belegt. Läuft Open Bot (oder ein anderes Programm) schon?\n  Beende das andere Programm oder starte mit einem anderen Port, z. B.  PORT=${PORT + 1} npm start  (Windows: $env:PORT=${PORT + 1}; npm start)\n`);
+  } else if (e.code === 'EACCES') {
+    console.error(`\n✖ Open Bot darf Port ${PORT} nicht öffnen. Nimm einen Port über 1024 (PORT=10453).\n`);
+  } else if (e.code === 'EADDRNOTAVAIL') {
+    console.error(`\n✖ Die Adresse ${HOST} gibt es auf diesem Rechner nicht. Prüfe die Einstellung HOST.\n`);
+  } else {
+    console.error('\n✖ Open Bot kann nicht starten:', e.message, '\n');
+  }
+  process.exit(1);
+});
+process.on('unhandledRejection', (e) => console.error('[unerwartet] Ein Hintergrund-Vorgang ist fehlgeschlagen:', e));
 
 server.listen(PORT, HOST, async () => {
   await detectPublicUrl();

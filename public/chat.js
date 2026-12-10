@@ -1,5 +1,6 @@
 // Chat-Ansicht: Nachrichten, Karten (Freigaben, Auswahl, Übergaben, Seiten, Dateien), Composer.
 import { $, $$, h, esc, ic, md, menu, sheet, toast, confirmDlg, promptDlg, longPress, dayLabel, fmtSize, copyText } from './ui.js';
+import { friendlySpeech } from './errors.js';
 import { S, api, go, back, bots, botById, chatById, avatar, chatAvatar, loadMessages, onChange, routes, setViewChat, refresh, wide, modelName } from './core.js';
 import { COLORS } from './chars.js';
 
@@ -488,7 +489,11 @@ export async function buildChat(chatId) {
       rec = null;
       $('#cMic', el).classList.remove('on');
     };
-    rec.onerror = () => rec?.stop();
+    rec.onerror = (ev) => {
+      const t = friendlySpeech(ev?.error);
+      if (t) toast(t, 5000);
+      rec?.stop();
+    };
     rec.start();
   };
 

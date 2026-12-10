@@ -1,5 +1,6 @@
 // Kern: Zustand, API, WebSocket, Router, Thema.
 import { $, h, toast } from './ui.js';
+import { OFFLINE_TEXT, httpError, friendlyHttp } from './errors.js';
 import { blob, stack, COLORS } from './chars.js';
 
 export const S = {
@@ -25,13 +26,21 @@ export async function api(path, { method = 'GET', body, raw } = {}) {
     opt.headers['Content-Type'] = 'application/json';
     opt.body = JSON.stringify(body);
   }
-  const r = await fetch(path, opt);
+  let r;
+  try {
+    r = await fetch(path, opt);
+  } catch {
+    // Netz weg, Rechner aus oder Funnel getrennt
+    const e = new Error(OFFLINE_TEXT);
+    e.offline = true;
+    throw e;
+  }
   if (r.status === 401) {
     location.href = '/login.html?next=' + encodeURIComponent(location.pathname + location.hash);
-    throw new Error('Nicht angemeldet');
+    throw httpError(401);
   }
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error || `Fehler ${r.status}`);
+  if (!r.ok) throw httpError(r.status, data);
   return data;
 }
 
@@ -80,12 +89,34 @@ export async function loadMessages(chatId, before) {
 }
 
 // ---------- WebSocket ----------
+// Leiste „Keine Verbindung“: erscheint erst nach ein paar Sekunden (kurze Abbrüche beim Neuladen bleiben unsichtbar)
+let offTimer = null;
+function showOffline() {
+  if (offTimer) return; // läuft schon: jeder neue Verbindungsversuch würde sonst die Wartezeit neu starten
+  offTimer = setTimeout(() => {
+    offTimer = null;
+    if (S.online || document.getElementById('offlineBar')) return;
+    const bar = document.createElement('div');
+    bar.id = 'offlineBar';
+    bar.className = 'offline-bar';
+    bar.setAttribute('role', 'status');
+    bar.textContent = 'Keine Verbindung – ich verbinde neu …';
+    document.body.append(bar);
+  }, 3000);
+}
+function hideOffline() {
+  clearTimeout(offTimer);
+  offTimer = null;
+  document.getElementById('offlineBar')?.remove();
+}
+
 export function connectWs() {
   const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
   const ws = new WebSocket(url);
   S.ws = ws;
   ws.onopen = async () => {
     S.online = true;
+    hideOffline();
     sendView();
     await refresh().catch(() => {});
     if (S.viewChat) emit('resync', S.viewChat);
@@ -93,6 +124,7 @@ export function connectWs() {
   ws.onclose = () => {
     S.online = false;
     emit('offline');
+    showOffline();
     setTimeout(connectWs, 1500);
   };
   ws.onmessage = (e) => {
@@ -229,7 +261,8 @@ export async function renderRoute() {
       el = await fn(m, new URLSearchParams(qs || ''));
     } catch (e) {
       console.error(e);
-      toast(e.message || 'Fehler');
+      // Rohe Browser-Fehler (z. B. „Load failed“ bei Netzausfall) nie anzeigen
+      toast(e instanceof TypeError ? OFFLINE_TEXT : e.message || friendlyHttp(0));
       location.hash = '#/';
       return;
     }

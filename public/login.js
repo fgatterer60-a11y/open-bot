@@ -1,5 +1,6 @@
 import './i18n.js';
 import { blob } from './chars.js';
+import { friendlyHttp, OFFLINE_TEXT } from './errors.js';
 
 const spots = [
   ['circle', 'green', '8%', '6%', 60, -10],
@@ -50,18 +51,20 @@ f.addEventListener('submit', async (e) => {
     const d = await r.json().catch(() => ({}));
     if (!r.ok) {
       const msgs = {
+        'Falsche Herkunft': 'Diese Adresse passt nicht zum Server. Öffne Open Bot über die Adresse, die dir beim Einrichten genannt wurde.',
+        ungültig: 'Die Eingabe war unvollständig. Lade die Seite neu und versuch es noch einmal.',
         wrong: mode === 'email' ? 'E-Mail oder Passwort stimmt nicht – oder der Zugang ist nicht freigegeben.' : 'Falsches Passwort.',
         locked: `Zu viele Versuche. Bitte in ${d.minutes || 15} Minuten erneut versuchen.`,
         unconfirmed: 'Bitte bestätige zuerst deine E-Mail-Adresse (Link in der E-Mail von Supabase).',
         unreachable: 'Der Anmelde-Server ist gerade nicht erreichbar.',
         'no-password': 'Es ist noch kein Passwort gesetzt.',
       };
-      throw new Error(msgs[d.error] || d.error || 'Anmeldung fehlgeschlagen');
+      throw new Error(msgs[d.error] || (r.status >= 500 || !d.error || /^[a-z-]+$/.test(d.error) ? friendlyHttp(r.status) : d.error));
     }
     const next = new URLSearchParams(location.search).get('next');
     location.href = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
   } catch (x) {
-    err.textContent = x.message;
+    err.textContent = x instanceof TypeError ? OFFLINE_TEXT : x.message;
     btn.disabled = false;
   }
 });

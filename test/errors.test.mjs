@@ -29,3 +29,42 @@ test('Meldungen sind Sätze ohne Statuscode', () => {
   }
   assert.match(friendlyError('limit', '18:30'), /wieder ab 18:30 Uhr/);
 });
+
+import { classifyThrown } from '../server/llm.js';
+import { friendlyHttp, httpError, friendlySpeech, OFFLINE_TEXT } from '../public/errors.js';
+import { createStore } from '../server/store.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+test('Systemfehler (Netz, Datei, Platte, Programmfehler) bekommen eine verständliche Meldung', () => {
+  const mk = (code, msg = 'x') => Object.assign(new Error(msg), { code });
+  for (const e of [mk('ECONNRESET'), mk('ENOENT'), mk('EACCES'), mk('ENOSPC'), new TypeError("Cannot read properties of undefined (reading 'x')"), Object.assign(new Error('timeout'), { timedOut: true })]) {
+    const kind = classifyThrown(e);
+    assert.ok(kind, `Art für ${e.code || e.message}`);
+    const m = friendlyError(kind);
+    assert.ok(m.length > 30 && !/ENOENT|EACCES|ENOSPC|ECONNRESET|undefined/.test(m), kind);
+  }
+  assert.equal(classifyThrown(new Error('Open-Bot-Werkzeuge nicht erreichbar: x')) !== undefined, true);
+});
+
+test('Browser: HTTP-Status und Netzfehler als Sätze, Server-Sätze bleiben erhalten', () => {
+  for (const s of [401, 403, 404, 413, 429, 502, 503, 500, 418]) assert.ok(!/\b\d{3}\b/.test(friendlyHttp(s)), String(s));
+  assert.match(httpError(502, {}).message, /nicht erreichbar/);
+  assert.equal(httpError(409, { error: 'Ein Bot mit diesem Namen gibt es schon' }).message, 'Ein Bot mit diesem Namen gibt es schon');
+  assert.match(httpError(400, { error: 'ungueltig' }).message, /Das hat nicht geklappt/);
+  assert.equal(httpError(500, { error: 'Auf dem Server ist etwas schiefgelaufen (Fehler-Nr. ab12cd).', errorId: 'ab12cd' }).errorId, 'ab12cd');
+  assert.match(OFFLINE_TEXT, /Keine Verbindung/);
+  assert.match(friendlySpeech('not-allowed'), /Mikrofon/);
+  assert.equal(friendlySpeech('aborted'), '');
+});
+
+test('Beschädigte Datendatei wird gesichert statt überschrieben', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ob-store-'));
+  fs.writeFileSync(path.join(d, 'db.json'), '{"v":1,"bots":{');
+  const st = createStore(d);
+  assert.match(st.recovered, /^db\.json\.defekt-/);
+  assert.ok(fs.existsSync(path.join(d, st.recovered)), 'Sicherung liegt da');
+  assert.equal(Object.keys(st.db.bots).length, 0);
+  fs.rmSync(d, { recursive: true, force: true });
+});

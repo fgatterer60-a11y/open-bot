@@ -43,8 +43,20 @@ export function createStore(dataDir) {
   fs.mkdirSync(path.join(dataDir, 'pages'), { recursive: true });
   const file = path.join(dataDir, 'db.json');
   let db = defaults();
+  let recovered = null;
   try {
-    const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const raw = fs.readFileSync(file, 'utf8');
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      // Datei ist beschädigt (z. B. Absturz beim Schreiben): nicht überschreiben, sondern sichern und sauber neu beginnen
+      const backup = `db.json.defekt-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+      fs.copyFileSync(file, path.join(dataDir, backup));
+      recovered = backup;
+      console.error(`\n⚠️  ${file} ist beschädigt und wurde als ${backup} gesichert. Open Bot beginnt mit leeren Daten.\n`);
+      throw new Error('defekt');
+    }
     db = { ...defaults(), ...parsed, settings: { ...defaults().settings, ...(parsed.settings || {}) } };
     // Ältere Daten: das Feld hieß früher crewGroups
     for (const b of Object.values(db.bots || {})) {
@@ -116,6 +128,7 @@ export function createStore(dataDir) {
 
   return {
     db,
+    recovered,
     save,
     flush,
     messages,

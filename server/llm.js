@@ -12,17 +12,46 @@ export class LlmError extends Error {
   }
 }
 
-/** Fehlerart aus Statuscode und Antworttext: credits | limit | context | auth | model | overloaded | other. */
+/** Fehlerart aus Statuscode und Antworttext der Anbieter. */
 export function classifyError(status, text = '') {
   const t = String(text);
   if (status === 402 || /insufficient[_ ](quota|credit|funds)|credit balance|billing|exceeded your current quota|out of credits|payment required/i.test(t)) return 'credits';
   if (status === 429 || /rate.?limit|usage limit|too many requests|resource_exhausted|quota/i.test(t)) return 'limit';
-  if (/context[ _](length|window)|maximum context|too many tokens|prompt is too long|token limit/i.test(t)) return 'context';
+  if (/does not support tools|doesn'?t support tools|tools? (is|are)? ?not supported|tool use is not supported|function calling.{0,30}(not|un)supported/i.test(t)) return 'tools';
+  if (/requires more system memory|out of memory|insufficient memory|not enough (ram|memory)|cuda error|failed to allocate/i.test(t)) return 'memory';
+  if (/no models? (are )?loaded|model (is )?(still )?loading|model not loaded/i.test(t)) return 'notloaded';
+  if (/context[ _](length|window)|maximum context|too many tokens|prompt is too long|token limit|input is too long/i.test(t)) return 'context';
+  if (/content[_ ]filter|content[_ ]policy|violates? (our|the) (usage )?polic|blocked by.{0,20}safety/i.test(t)) return 'safety';
   if (status === 401 || status === 403 || /invalid.{0,12}api.?key|incorrect api key|authentication|unauthorized/i.test(t)) return 'auth';
   if (status === 404 || /model.{0,60}(not found|does not exist|not available)|unknown model/i.test(t)) return 'model';
-  if (status >= 500 || /overloaded/i.test(t)) return 'overloaded';
+  if (status === 503 || status === 529 || /overloaded|temporarily unavailable|capacity/i.test(t)) return 'overloaded';
+  if (status >= 500) return 'unavailable';
   return 'other';
 }
+
+/** Fehlerart bei Netzwerkproblemen (fetch schlägt schon vor einer Antwort fehl). */
+export function networkKind(e) {
+  const code = String(e?.cause?.code || e?.code || '');
+  const msg = String(e?.message || '');
+  if (/ENOTFOUND|EAI_AGAIN/.test(code)) return 'dns';
+  if (/ETIMEDOUT|UND_ERR_CONNECT_TIMEOUT|UND_ERR_HEADERS_TIMEOUT/.test(code) || e?.name === 'TimeoutError') return 'conntimeout';
+  if (/CERT|SSL|TLS/i.test(code) || /certificate/i.test(msg)) return 'cert';
+  if (/ECONNRESET|UND_ERR_SOCKET|EPIPE/.test(code) || /terminated|other side closed|socket/i.test(msg)) return 'dropped';
+  return 'connection';
+}
+
+/** Fehlerart bei Ausnahmen, die nicht vom Modell-Anbieter kommen (Dateien, Werkzeuge, Programmfehler). */
+export function classifyException(e) {
+  const code = String(e?.code || '');
+  const msg = String(e?.message || e || '');
+  if (code === 'ENOSPC') return 'disk';
+  if (code === 'EACCES' || code === 'EPERM') return 'permission';
+  if (/Werkzeuge nicht erreichbar/.test(msg)) return 'apptools';
+  return 'internal';
+}
+
+/** Alias (anderer Name im Code, der den Runner und den HTTP-Handler anpasst). */
+export const classifyThrown = classifyException;
 
 /** Verständliche Meldung statt Fehlercode. `reset` = Uhrzeit, ab der es wieder geht (optional). */
 export function friendlyError(kind, reset = '') {
@@ -35,12 +64,44 @@ export function friendlyError(kind, reset = '') {
       return 'Der Modell-Anbieter lehnt den API-Schlüssel ab. Prüfe den Schlüssel unter Einstellungen › Modell-Anbieter.';
     case 'model':
       return 'Das gewählte Modell gibt es beim Anbieter nicht. Prüfe die Modellnamen unter Einstellungen › Modell-Anbieter.';
+    case 'tools':
+      return 'Dieses Modell kann keine Werkzeuge benutzen („Tool Calling“). Wähle ein Modell, das das kann, z. B. Llama 3.1 oder Qwen 3 (bei Ollama der Filter „tools“).';
+    case 'memory':
+      return 'Dem Rechner fehlt Arbeitsspeicher für dieses Modell. Nimm ein kleineres Modell oder schließe andere Programme.';
+    case 'notloaded':
+      return 'Im Modell-Server ist noch kein Modell geladen. Lade eines in LM Studio bzw. Ollama und schreib danach noch einmal.';
     case 'context':
       return 'Der Chat ist für dieses Modell zu lang geworden. Setze die Unterhaltung zurück oder wähle ein Modell mit größerem Kontext.';
+    case 'safety':
+      return 'Der Modell-Anbieter hat die Anfrage wegen seiner Inhaltsregeln blockiert. Formuliere sie anders.';
     case 'overloaded':
       return 'Der Modell-Anbieter ist gerade überlastet. Versuch es in ein paar Minuten noch einmal.';
+    case 'unavailable':
+      return 'Beim Modell-Anbieter ist gerade ein Serverfehler aufgetreten. Versuch es in ein paar Minuten noch einmal.';
     case 'connection':
       return 'Keine Verbindung zum Modell-Anbieter. Läuft der Modell-Server (z. B. Ollama oder LM Studio) und stimmt die Adresse?';
+    case 'dns':
+      return 'Die Adresse des Modell-Anbieters wurde nicht gefunden. Prüfe die Adresse unter Einstellungen › Modell-Anbieter und deine Internetverbindung.';
+    case 'conntimeout':
+      return 'Der Modell-Anbieter antwortet nicht (Zeitüberschreitung). Prüfe die Adresse und deine Internetverbindung.';
+    case 'cert':
+      return 'Das Sicherheitszertifikat des Modell-Anbieters ist ungültig. Prüfe die Adresse unter Einstellungen › Modell-Anbieter.';
+    case 'dropped':
+      return 'Die Verbindung zum Modell-Anbieter ist mitten in der Antwort abgebrochen. Schreib noch einmal.';
+    case 'setup':
+      return 'Es ist noch kein Modell-Anbieter eingerichtet. Öffne Einstellungen › Modell-Anbieter und trage Adresse und Modell ein.';
+    case 'timeout':
+      return 'Das hat zu lange gedauert und wurde abgebrochen. Probier eine kleinere Aufgabe oder ein schnelleres Modell.';
+    case 'empty':
+      return 'Das Modell hat nichts geantwortet. Schreib noch einmal oder probier ein anderes Modell.';
+    case 'disk':
+      return 'Auf dem Rechner ist kein Speicherplatz mehr frei. Mach Platz frei und versuch es noch einmal.';
+    case 'permission':
+      return 'Open Bot darf auf eine Datei oder einen Ordner nicht zugreifen. Prüfe die Rechte des Datenordners.';
+    case 'apptools':
+      return 'Die eingebauten Werkzeuge der Bots sind nicht erreichbar. Starte Open Bot neu.';
+    case 'internal':
+      return 'Beim Antworten ist ein unerwarteter Fehler passiert. Versuch es noch einmal; hilft das nicht, starte Open Bot neu.';
     default:
       return 'Der Modell-Anbieter hat die Anfrage nicht angenommen.';
   }
@@ -81,8 +142,7 @@ async function post(url, headers, body, signal, key) {
     res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body), signal });
   } catch (e) {
     if (e.name === 'AbortError') throw e;
-    const hint = /ECONNREFUSED|fetch failed/i.test(`${e.message} ${e.cause?.code || ''}`) ? ' Läuft der Modell-Server (z. B. Ollama oder LM Studio) und stimmt die Adresse?' : '';
-    throw new LlmError(`Keine Verbindung zum Modell-Anbieter (${scrub(e.cause?.code || e.message, key)}).${hint}`, { kind: 'connection' });
+    throw new LlmError(`Keine Verbindung zum Modell-Anbieter (${scrub(e.cause?.code || e.message, key)})`, { kind: networkKind(e) });
   }
   if (!res.ok) {
     const text = await res.text().catch(() => '');
@@ -217,9 +277,12 @@ export async function streamChat(o) {
   for (let attempt = 0; ; attempt++) {
     try {
       return await run(o);
-    } catch (e) {
+    } catch (e0) {
+      let e = e0;
+      // Verbindung riss mitten im Stream ab: als verständlichen Fehler weitergeben
+      if (e.name !== 'AbortError' && !(e instanceof LlmError) && /terminated|other side closed|ECONNRESET|socket|premature/i.test(`${e.message} ${e.cause?.code || ''}`)) e = new LlmError(`Verbindung abgebrochen (${scrub(e.cause?.code || e.message, o.provider.apiKey)})`, { kind: 'dropped' });
       if (e.name === 'AbortError' || !(e instanceof LlmError) || attempt >= 2) throw e;
-      const transient = e.status >= 500 || e.status === 529 || (e.status === 429 && e.retryAfter > 0 && e.retryAfter <= 20);
+      const transient = (e.status >= 500 && e.kind !== 'tools' && e.kind !== 'memory') || e.status === 529 || (e.status === 429 && e.retryAfter > 0 && e.retryAfter <= 20);
       if (!transient) throw e;
       await new Promise((r) => setTimeout(r, (e.retryAfter || (attempt + 1) * 2) * 1000));
     }
@@ -250,8 +313,19 @@ export async function listModels(provider) {
   const base = provider.baseUrl.replace(/\/+$/, '');
   const url = provider.kind === 'anthropic' ? base.replace(/\/v1$/, '') + '/v1/models?limit=100' : base + '/models';
   const headers = provider.kind === 'anthropic' ? { 'x-api-key': provider.apiKey || '', 'anthropic-version': '2023-06-01' } : provider.apiKey ? { Authorization: `Bearer ${provider.apiKey}` } : {};
-  const res = await fetch(url, { headers, signal: AbortSignal.timeout(15000) });
+  let res;
+  try {
+    res = await fetch(url, { headers, signal: AbortSignal.timeout(15000) });
+  } catch (e) {
+    throw new LlmError(`Keine Verbindung zum Modell-Anbieter (${scrub(e.cause?.code || e.message, provider.apiKey)})`, { kind: networkKind(e) });
+  }
   if (!res.ok) throw new LlmError(`Der Modell-Anbieter meldet ${res.status}`, { status: res.status, kind: classifyError(res.status) });
   const j = await res.json();
   return (j.data || j.models || []).map((m) => String(m.id || m.name || '')).filter(Boolean).sort().slice(0, 300);
+}
+
+/** Für die Einstellungen (Verbindung testen, Modelle laden): { error: Satz, detail: rohe Meldung }. */
+export function explainProviderFailure(e) {
+  const kind = e instanceof LlmError ? e.kind : classifyException(e);
+  return { error: friendlyError(kind), detail: String(e?.message || e).slice(0, 300), kind };
 }

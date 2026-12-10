@@ -1,7 +1,7 @@
 import { syncLang } from './i18n.js';
 import { connectWs, refresh, renderRoute, S } from './core.js';
 import { buildHome, openNewBot, openNewGroup } from './home.js';
-import { sheet } from './ui.js';
+import { sheet, toast } from './ui.js';
 import { chats, chatById } from './core.js';
 import './chat.js';
 import './views.js';
@@ -11,11 +11,13 @@ async function boot() {
     await refresh();
     if (syncLang(S.st.settings.language)) return;
   } catch (e) {
-    document.body.innerHTML = `<div style="padding:40px;text-align:center;font-family:system-ui">Open Bot lädt nicht: ${String(e.message)}</div>`;
+    document.body.innerHTML = `<div style="padding:48px 28px;text-align:center;font-family:system-ui;max-width:420px;margin:0 auto"><h2 style="margin:0 0 10px">Open Bot lädt nicht</h2><p style="color:#777;line-height:1.5;margin:0 0 22px">${String(e.message).replace(/[<>&]/g, '')}</p><button id="retry" style="font:inherit;padding:12px 26px;border-radius:24px;border:0;background:#111;color:#fff">Noch einmal versuchen</button></div>`;
+    document.getElementById('retry').onclick = () => location.reload();
     return;
   }
   const app = document.getElementById('app');
   app.append(buildHome());
+  if (S.st.recovered) toast(`Die Datendatei war beschädigt. Open Bot hat eine Sicherung angelegt (${S.st.recovered}) und neu begonnen.`, 12000);
   connectWs();
   await renderRoute();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
