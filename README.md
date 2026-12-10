@@ -78,3 +78,7 @@ Einstellungen › Updates: GitHub-Adresse des eigenen Repositorys eintragen (z. 
 ## Anmeldung mit E-Mail (Supabase)
 
 Einstellungen › Konto & Login: Projekt-Adresse und „anon public“-Schlüssel eines Supabase-Projekts eintragen sowie die freigegebenen E-Mail-Adressen. Danach meldet man sich mit E-Mail und Supabase-Passwort an; das Geräte-Passwort (`npm run password`) bleibt als zweiter Weg. Konten legst du in Supabase unter Authentication › Users an. Der geheime service_role-Schlüssel wird nie gebraucht. Alle Freigegebenen teilen sich dieselben Bots, Chats und Einstellungen – es gibt keine getrennten Daten pro Nutzer.
+
+## Lizenz
+
+MIT, siehe [LICENSE](LICENSE). Die Software wird ohne jede Gewähr bereitgestellt; du bist selbst für Schlüssel, Kosten und die Sicherheit deines Servers verantwortlich.

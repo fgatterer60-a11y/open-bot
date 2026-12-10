@@ -20,5 +20,6 @@
   "dependencies": {
     "web-push": "^3.6.7",
     "ws": "^8.18.0"
-  }
+  },
+  "license": "MIT"
 }
