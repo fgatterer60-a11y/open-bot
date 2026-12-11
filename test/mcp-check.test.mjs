@@ -64,3 +64,23 @@ test('Zapier-Antwort mit angehängter „Action run ID“-Zeile wird gelesen', a
   assert.deepEqual(j.results, [{ a: '} x' }]);
   assert.throws(() => parseLooseJson('kein json'));
 });
+
+test('HTTP-App: Fehler erscheinen als Sätze ohne Statuscode oder Systemcode', async () => {
+  for (const [status, expect] of [[404, /keinen App-Server/], [500, /Fehler aufgetreten/], [429, /keine weiteren Anfragen/], [418, /nicht angenommen/]]) {
+    const srv = http.createServer((req, res) => { res.writeHead(status); res.end('x'); });
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+    const r = await checkHttp({ type: 'http', url: `http://127.0.0.1:${srv.address().port}/mcp` }, 5000);
+    srv.close();
+    assert.equal(r.ok, false);
+    assert.match(r.error, expect);
+    assert.ok(!/\b\d{3}\b/.test(r.error), `kein Statuscode in: ${r.error}`);
+  }
+  // nichts hört zu: verständlich statt ECONNREFUSED
+  const tmp = http.createServer();
+  await new Promise((r) => tmp.listen(0, '127.0.0.1', r));
+  const port = tmp.address().port;
+  tmp.close();
+  const gone = await checkHttp({ type: 'http', url: `http://127.0.0.1:${port}/mcp` }, 5000);
+  assert.match(gone.error, /läuft kein Server/);
+  assert.ok(!/ECONN/.test(gone.error));
+});

@@ -12,6 +12,27 @@ const fail = (error) => ({ ok: false, error });
 const names = (r) => (Array.isArray(r?.tools) ? r.tools.map((t) => String(t.name)).filter(Boolean) : []);
 const done = (tools) => (tools.length ? { ok: true, tools } : fail('Verbunden, aber der Server meldet keine Tools.'));
 
+/** Antwort-Status eines App-Servers als Satz (ohne Code). */
+function httpProblem(status) {
+  if (status === 401 || status === 403) return 'Zugriff verweigert – Schlüssel prüfen.';
+  if (status === 404) return 'Unter dieser Adresse gibt es keinen App-Server. Prüfe die Adresse auf Tippfehler.';
+  if (status >= 300 && status < 400) return 'Die Adresse leitet weiter – nutze die endgültige Adresse.';
+  if (status === 408 || status === 504) return 'Der App-Server antwortet zu langsam. Versuch es später noch einmal.';
+  if (status === 429) return 'Der App-Server nimmt gerade keine weiteren Anfragen an. Versuch es später noch einmal.';
+  if (status >= 500) return 'Beim App-Server ist gerade ein Fehler aufgetreten. Versuch es später noch einmal.';
+  return 'Der App-Server hat die Anfrage nicht angenommen. Prüfe Adresse und Schlüssel.';
+}
+
+/** Netzwerkfehler beim Erreichen eines App-Servers als Satz. */
+function networkProblem(e) {
+  const code = String(e?.cause?.code || e?.code || '');
+  if (/ENOTFOUND|EAI_AGAIN/.test(code)) return 'Die Adresse wurde nicht gefunden. Prüfe sie auf Tippfehler und deine Internetverbindung.';
+  if (/ECONNREFUSED/.test(code)) return 'Unter dieser Adresse läuft kein Server. Läuft die App und stimmt der Port?';
+  if (/ETIMEDOUT|UND_ERR_CONNECT_TIMEOUT/.test(code)) return 'Der App-Server antwortet nicht (Zeitüberschreitung).';
+  if (/CERT|SSL|TLS/i.test(code) || /certificate/i.test(String(e?.message))) return 'Das Sicherheitszertifikat des App-Servers ist ungültig.';
+  return 'Der App-Server ist nicht erreichbar. Prüfe Adresse und Internetverbindung.';
+}
+
 function scrub(text, app) {
   let s = String(text || '');
   const secrets = [...Object.values(app.headers || {}), ...Object.values(app.env || {})].map((v) => String(v).replace(/^Bearer\s+/i, ''));
@@ -41,10 +62,10 @@ export function checkStdio(app, timeoutMs = 60000) {
       const mc = mcpCommand(app.command, app.args || []);
       child = spawn(mc.command, mc.args, { env, stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (e) {
-      return finish(fail(`Startet nicht: ${scrub(e.message, app)}`));
+      return finish(fail(`Der Befehl lässt sich nicht starten. ${scrub(e.message, app)}`));
     }
-    child.on('error', (e) => finish(fail(e.code === 'ENOENT' ? `Befehl „${app.command}“ nicht gefunden.` : `Startet nicht: ${scrub(e.message, app)}`)));
-    child.on('exit', (code) => finish(fail(`Beendet sich sofort (Code ${code}).${errText ? ' ' + scrub(errText.trim().split('\n').slice(-2).join(' '), app) : ''}`)));
+    child.on('error', (e) => finish(fail(e.code === 'ENOENT' ? `Befehl „${app.command}“ nicht gefunden.` : e.code === 'EACCES' ? `Keine Berechtigung, „${app.command}“ auszuführen.` : `Der Befehl lässt sich nicht starten. ${scrub(e.message, app)}`)));
+    child.on('exit', (code) => finish(fail(`Beendet sich sofort.${errText ? ' ' + scrub(errText.trim().split('\n').slice(-2).join(' '), app) : ''}`)));
     child.stderr.on('data', (d) => (errText = (errText + d).slice(-2000)));
     child.stdin.on('error', () => {});
     const send = (m) => child.stdin.write(JSON.stringify(m) + '\n');
@@ -106,12 +127,7 @@ export async function checkHttp(app, timeoutMs = 25000) {
   const timer = setTimeout(() => ac.abort(), timeoutMs);
   const headers = { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': PROTOCOL, ...(app.headers || {}) };
   const post = (body, extra = {}) => fetch(app.url, { method: 'POST', headers: { ...headers, ...extra }, body: JSON.stringify(body), signal: ac.signal, redirect: 'manual' });
-  const bad = (res) => {
-    if (res.status === 401 || res.status === 403) return 'Zugriff verweigert – Schlüssel prüfen.';
-    if (res.status === 404) return 'Adresse nicht gefunden (404).';
-    if (res.status >= 300 && res.status < 400) return `Adresse leitet weiter (${res.status}) – nutze die endgültige Adresse.`;
-    return `Server antwortet mit Fehler ${res.status}.`;
-  };
+  const bad = (res) => httpProblem(res.status);
   try {
     const r1 = await post(INIT);
     if (!r1.ok) return fail(bad(r1));
@@ -130,7 +146,7 @@ export async function checkHttp(app, timeoutMs = 25000) {
     return done(names(list.result));
   } catch (e) {
     if (e.name === 'AbortError') return fail(`Keine Antwort nach ${Math.round(timeoutMs / 1000)} Sekunden.`);
-    return fail(`Nicht erreichbar: ${scrub(e.cause?.code || e.message, app)}`);
+    return fail(networkProblem(e));
   } finally {
     clearTimeout(timer);
   }
@@ -146,14 +162,14 @@ export async function callHttpTool(app, toolName, args, timeoutMs = 90000) {
   const post = (body, extra = {}) => fetch(app.url, { method: 'POST', headers: { ...headers, ...extra }, body: JSON.stringify(body), signal: ac.signal, redirect: 'manual' });
   try {
     const r1 = await post(INIT);
-    if (!r1.ok) throw new Error(r1.status === 401 || r1.status === 403 ? 'Zugriff verweigert – Schlüssel prüfen.' : `Server antwortet mit Fehler ${r1.status}.`);
+    if (!r1.ok) throw new Error(httpProblem(r1.status));
     const init = await readRpc(r1, 1);
     if (!init || init.error) throw new Error('Server lehnt die Verbindung ab.');
     const sid = r1.headers.get('mcp-session-id');
     const extra = sid ? { 'mcp-session-id': sid } : {};
     await post(INITED, extra).then((r) => r.text()).catch(() => {});
     const r2 = await post({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: toolName, arguments: args } }, extra);
-    if (!r2.ok) throw new Error(`Server antwortet mit Fehler ${r2.status}.`);
+    if (!r2.ok) throw new Error(httpProblem(r2.status));
     const out = await readRpc(r2, 3);
     if (sid) fetch(app.url, { method: 'DELETE', headers: { ...headers, ...extra } }).catch(() => {});
     if (!out) throw new Error('Keine lesbare Antwort.');
@@ -163,6 +179,7 @@ export async function callHttpTool(app, toolName, args, timeoutMs = 90000) {
     return text;
   } catch (e) {
     if (e.name === 'AbortError') throw new Error(`Keine Antwort nach ${Math.round(timeoutMs / 1000)} Sekunden.`);
+    if (e instanceof TypeError) throw new Error(networkProblem(e));
     throw e;
   } finally {
     clearTimeout(timer);
