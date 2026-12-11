@@ -22,7 +22,7 @@ export function buildHome() {
   requestAnimationFrame(() => {
     const content = () => $('#hList', homeEl);
     const watch = [$('#hBanner', homeEl), $('#hList', homeEl)];
-    $$('.home-head .circ:not(#hPlus)', homeEl).forEach((b) => {
+    $$('.home-head .circ:not(#hPlus):not(#hGear)', homeEl).forEach((b) => {
       glassify(b, { scale: -34, chroma: 3, border: 0.16, mapBlur: 5, blur: 2, saturate: 1.6, fallbackBlur: 14 });
       // Safari/Firefox können den Bibliotheksfilter nicht auf den Hintergrund anwenden: dort verzerren wir eine Kopie des Inhalts.
       if (b._glass && !b._glass.supported) b._wk = glassClone(b, { scroller: $('#hScroll', homeEl), content, watch, scale: -22, border: 0.2, mapBlur: 4, blur: 1 });

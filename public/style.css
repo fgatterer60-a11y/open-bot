@@ -541,7 +541,6 @@ kbd { font-family: ui-monospace, Menlo, monospace; background: var(--fill2); bor
 #hList > .team { position: relative; }
 
 /* Etwas Farbe durch die ganze App */
-#home { background: radial-gradient(120% 34% at 100% 0, rgba(47, 128, 255, 0.11), transparent 62%), radial-gradient(90% 26% at 0 0, rgba(255, 45, 146, 0.07), transparent 60%), var(--bg); }
 .banner { background: color-mix(in srgb, var(--blue) 10%, var(--bg)); color: var(--text); }
 .banner b { color: var(--link); }
 .sec-h { color: var(--link); font-weight: 600; letter-spacing: 0.1px; }
@@ -565,3 +564,7 @@ kbd { font-family: ui-monospace, Menlo, monospace; background: var(--fill2); bor
 .menu-item .mi-ico { background: color-mix(in srgb, var(--c) 12%, var(--bg)); }
 #home .home-head #hGear svg.art { width: 30px; height: 30px; }
 :root[data-theme='dark'] #home .home-head #hGear svg.art path, :root[data-theme='dark'] #home .home-head #hGear svg.art g[fill='#111'] { fill: #f3f3f4; }
+
+/* Kopfzeile der Startseite: scharfe, einfarbige Knöpfe ohne Glas und ohne Farbschimmer dahinter */
+#home .home-head #hGear { background: var(--surface); border: 0; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); }
+:root[data-theme='dark'] #home .home-head #hGear { border: 1px solid var(--line); box-shadow: none; }
